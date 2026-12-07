@@ -422,3 +422,17 @@ fieldset.lockable.open{opacity:1}
 .share-msg{margin:8px 0 0;font-size:14px;font-weight:600;color:var(--green)}
 .share-msg.bad{color:#B3261E}
 @media (max-width:640px){.stepper li{font-size:11.5px}.live-map{height:220px}}
+
+/* payments */
+.pay-card{margin-bottom:24px;border:2px solid var(--gold)}
+.pay-card h2{margin:0 0 6px;font-size:26px}
+.pay-card .booking{margin-top:12px}
+.pay-card .booking.late{border-color:#B3261E;background:#FDECEA}
+.pay-late{color:#B3261E;font-weight:700;margin:6px 0 10px}
+.pay-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+.pay-tabs button{flex:1;min-width:110px;padding:10px 8px;border-radius:12px;border:1.5px solid var(--line-2);background:#fff;font:inherit;font-weight:700;cursor:pointer}
+.pay-tabs button.active{background:var(--green);color:#fff;border-color:var(--green)}
+.pay-badges{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px}
+.pay-badges span{padding:6px 12px;border-radius:10px;background:var(--mint);font-weight:700;font-size:14px}
+.radios{display:flex;gap:16px;flex-wrap:wrap}
+.radio{display:flex;align-items:center;gap:6px;font-weight:600}

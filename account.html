@@ -41,6 +41,7 @@
 
 <!-- CUSTOMER -->
 <div id="customer-area" hidden>
+<div id="my-payments"></div>
 <section class="card nb-card" id="new-booking">
 <h2>নতুন খালা বুক করুন</h2>
 <p class="muted" style="margin:0 0 16px">সার্ভিস, তারিখ, সময় ও কোথায় যেতে হবে বেছে নিন।</p>
@@ -78,6 +79,11 @@
 </div>
 </div>
 </main>
+
+<!-- payment modal -->
+<div class="modal" id="pay-modal" role="dialog" aria-modal="true" aria-labelledby="pay-title">
+<div class="modal-box" id="pay-box"></div>
+</div>
 
 <!-- review / complaint modal -->
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
@@ -123,13 +129,103 @@
     if (me.role === 'admin') { location.href = 'admin.html'; return; }
     renderProfile();
     $('#loading').hidden = true; $('#app').hidden = false;
-    if (me.role === 'customer') { $('#customer-area').hidden = false; loadBookings(); initBookingForm(); }
+    if (me.role === 'customer') { $('#customer-area').hidden = false; loadBookings(); initBookingForm(); loadPayments(); payResult(); }
     else { $('#khala-area').hidden = false; loadJobs(); window.addEventListener('beforeunload', stopShare); }
     var booked = null; try { booked = sessionStorage.getItem('kl_booked'); sessionStorage.removeItem('kl_booked'); } catch (e) {}
     if (booked) { $('#welcome').textContent = 'আপনার বুকিং জমা হয়েছে! খালা ঠিক হলে এখানে দেখাবে।'; $('#welcome').hidden = false; }
     else if (/welcome=1/.test(location.search)) { $('#welcome').textContent = 'অ্যাকাউন্ট খোলা হয়েছে! আমরা আপনার NID যাচাই করছি।'; $('#welcome').hidden = false; }
   }
 
+
+
+  function payResult() {
+    var m = (location.search.match(/[?&]pay=(\w+)/) || [])[1]; if (!m) return;
+    var t = { success: ['ok', 'পেমেন্ট সম্পন্ন হয়েছে। ধন্যবাদ!'], fail: ['err', 'পেমেন্ট সম্পন্ন হয়নি। আবার চেষ্টা করুন।'], cancel: ['err', 'আপনি পেমেন্ট বাতিল করেছেন।'], check: ['ok', 'পেমেন্ট যাচাই হচ্ছে। কিছুক্ষণ পর পেজ রিফ্রেশ করুন।'] }[m];
+    if (t) { var w = $('#welcome'); w.className = 'alert ' + t[0]; w.textContent = t[1]; w.hidden = false; }
+  }
+  // ================= PAYMENTS (customer) =================
+  var PAY_KEYS = ['pay_deadline_hours', 'blacklist_after_days', 'bkash_number', 'nagad_number', 'rocket_number', 'bank_details'];
+  var PAYSET = {};
+  var PAY_NAME = { bkash: 'বিকাশ', nagad: 'নগদ', rocket: 'রকেট' };
+  function fmtDT(t) { var d = new Date(t); return KL.date(t) + ', ' + bn(d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })); }
+  async function loadPaySettings() {
+    var r = await sb.from('settings').select('key,value').in('key', PAY_KEYS);
+    (r.data || []).forEach(function (s) { PAYSET[s.key] = s.value || ''; });
+  }
+  async function loadPayments() {
+    var r = await sb.rpc('my_payments'), box = $('#my-payments');
+    if (r.error) { box.innerHTML = ''; return; }
+    var open = r.data.filter(function (p) { return p.status === 'due' || p.status === 'submitted'; });
+    if (!open.length) { box.innerHTML = ''; return; }
+    await loadPaySettings();
+    var hrs = bn(PAYSET.pay_deadline_hours || 2), days = bn(PAYSET.blacklist_after_days || 7);
+    var now = Date.now();
+    box.innerHTML = '<section class="card pay-card"><h2>পেমেন্ট</h2>' +
+      '<p class="muted" style="margin:0 0 14px">কাজ শেষ হওয়ার পর ' + hrs + ' ঘণ্টার মধ্যে পেমেন্ট করতে হবে। সময়ের মধ্যে না করলে নতুন বুকিং বন্ধ হবে; ' + days + ' দিন পার হলে অ্যাকাউন্ট ব্ল্যাকলিস্ট হবে এবং আইন অনুযায়ী ব্যবস্থা নেওয়া হতে পারে। <a href="safety.html#payment-policy">পেমেন্ট নীতি</a></p>' +
+      open.map(function (p) {
+        var overdue = p.status === 'due' && p.due_at && new Date(p.due_at).getTime() < now;
+        var head = '<div class="b-top"><b>' + esc(p.note || 'পেমেন্ট') + '</b><b>' + KL.taka(p.amount) + '</b></div>', body = '';
+        if (p.status === 'submitted') body = '<p><span class="tag blue">যাচাই চলছে</span> আপনার ' + esc(PAY_NAME[p.method] || 'ব্যাংক') + ' পেমেন্ট জমা হয়েছে। আমরা মিলিয়ে নিশ্চিত করব।</p>';
+        else if (!p.due_at) body = '<p class="muted">কাজ শেষ হলে এখানে পেমেন্টের বাটন আসবে।</p>';
+        else if (overdue) body = '<p class="pay-late">⚠ পেমেন্টের সময় পার হয়ে গেছে (' + fmtDT(p.due_at) + ')।' + (p.escalation === 'notice' ? ' এটি চূড়ান্ত নোটিশ।' : p.escalation === 'blacklisted' || p.escalation === 'legal' ? ' আপনার অ্যাকাউন্ট ব্ল্যাকলিস্ট করা হয়েছে।' : '') + ' এখনই পরিশোধ করুন।</p><button class="btn btn-gold" data-pay="' + p.id + '" data-amt="' + p.amount + '">এখনই পেমেন্ট করুন</button>';
+        else body = '<p>শেষ সময়: <b>' + fmtDT(p.due_at) + '</b></p><button class="btn btn-gold" data-pay="' + p.id + '" data-amt="' + p.amount + '">এখনই পেমেন্ট করুন</button>';
+        return '<article class="card booking' + (overdue ? ' late' : '') + '">' + head + body + '</article>';
+      }).join('') + '</section>';
+  }
+  function payNum(m) { var n = PAYSET[m + '_number']; return n ? esc(KL.localPhone ? KL.localPhone(String(n).replace(/^\+/, '')) : n) : ''; }
+  async function openPay(id, amount) {
+    await loadPaySettings();
+    var mobile = ['bkash', 'nagad', 'rocket'].map(function (m, i) {
+      return '<label class="radio"><input type="radio" name="pm" value="' + m + '"' + (i === 0 ? ' checked' : '') + '> ' + PAY_NAME[m] + '</label>';
+    }).join('');
+    $('#pay-box').innerHTML = '<h2 id="pay-title">পেমেন্ট — ' + KL.taka(amount) + '</h2>' +
+      '<div class="pay-tabs" role="tablist"><button type="button" class="active" data-pt="online">কার্ড / অনলাইন</button><button type="button" data-pt="mobile">বিকাশ · নগদ · রকেট</button><button type="button" data-pt="bank">ব্যাংক</button></div>' +
+      '<div id="pt-online"><p>Visa, Mastercard, Amex কার্ড, বিকাশ, নগদ, রকেট ও ইন্টারনেট ব্যাংকিং — সবই নিরাপদ পেমেন্ট পেজে পাবেন।</p><p class="pay-badges"><span>VISA</span><span>Mastercard</span><span>AMEX</span><span>bKash</span><span>Nagad</span><span>Rocket</span></p><button class="btn btn-gold btn-block" id="pay-online" data-pid="' + id + '">পেমেন্ট পেজে যান</button></div>' +
+      '<form id="pt-mobile" hidden><div class="radios">' + mobile + '</div><p id="pm-info" class="otp-box" style="margin:10px 0"></p>' +
+      '<label class="field">যে নম্বর থেকে পাঠিয়েছেন<input name="sender" type="tel" placeholder="01XXXXXXXXX"></label><label class="field">লেনদেন আইডি (TrxID)<input name="trx" required minlength="6" placeholder="যেমন: 8N7A6D5EE7"></label>' +
+      '<button type="submit" class="btn btn-green btn-block">পেমেন্ট জমা দিন</button></form>' +
+      '<form id="pt-bank" hidden><div class="otp-box" style="margin:0 0 10px;white-space:pre-wrap">' + (PAYSET.bank_details ? esc(PAYSET.bank_details) : 'ব্যাংকের তথ্য এখনো দেওয়া হয়নি। অন্য মাধ্যমে পেমেন্ট করুন।') + '</div>' +
+      '<label class="field">ট্রান্সফারের রেফারেন্স / লেনদেন নম্বর<input name="trx" required minlength="6"></label><label class="field">ট্রান্সফারকারীর নাম বা অ্যাকাউন্ট<input name="sender"></label>' +
+      '<button type="submit" class="btn btn-green btn-block">পেমেন্ট জমা দিন</button></form>' +
+      '<p class="form-error" id="pay-error" role="alert" hidden></p><div class="btns" style="margin-top:12px"><button type="button" class="btn btn-outline" data-pclose>বন্ধ করুন</button></div>';
+    var f = $('#pt-mobile');
+    function info() {
+      var m = f.pm.value, n = payNum(m);
+      $('#pm-info').innerHTML = n ? PAY_NAME[m] + ' নম্বর <b>' + n + '</b>-এ <b>Send Money</b> করুন ' + KL.taka(amount) + '। তারপর নিচে TrxID লিখুন।' : 'এই মাধ্যমের নম্বর এখনো দেওয়া হয়নি। অন্য মাধ্যম বেছে নিন।';
+    }
+    f.addEventListener('change', info); info();
+    function err(m) { var e = $('#pay-error'); e.textContent = m; e.hidden = !m; }
+    $('#pay-box').onclick = async function (e) {
+      var tab = e.target.closest('[data-pt]');
+      if (tab) { document.querySelectorAll('[data-pt]').forEach(function (b) { b.classList.toggle('active', b === tab); }); ['online', 'mobile', 'bank'].forEach(function (k) { $('#pt-' + k).hidden = k !== tab.getAttribute('data-pt'); }); err(''); }
+      if (e.target.closest('[data-pclose]')) $('#pay-modal').classList.remove('open');
+      var go = e.target.closest('#pay-online');
+      if (go) {
+        err(''); go.disabled = true;
+        try {
+          var s = (await sb.auth.getSession()).data.session;
+          var res = await fetch('/api/pay-init', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token }, body: JSON.stringify({ payment_id: id }) });
+          var j = await res.json().catch(function () { return {}; });
+          if (res.ok && j.url) { location.href = j.url; return; }
+          err(j.error || 'অনলাইন পেমেন্ট এখন চালু নেই। অন্য মাধ্যমে পেমেন্ট করুন।');
+        } catch (x) { err('অনলাইন পেমেন্ট এখন চালু নেই। অন্য মাধ্যমে পেমেন্ট করুন।'); }
+        go.disabled = false;
+      }
+    };
+    async function submit(method, form) {
+      err('');
+      var r = await sb.rpc('pay_submit', { p_payment: id, p_method: method, p_trx: form.trx.value, p_sender: form.sender.value });
+      if (r.error) return err(KL.err(r.error));
+      $('#pay-modal').classList.remove('open'); KL.toast('পেমেন্ট জমা হয়েছে, আমরা যাচাই করছি'); loadPayments();
+    }
+    f.addEventListener('submit', function (e) { e.preventDefault(); submit(f.pm.value, f); });
+    $('#pt-bank').addEventListener('submit', function (e) { e.preventDefault(); submit('bank', this); });
+    $('#pay-modal').classList.add('open');
+  }
+  $('#pay-modal').addEventListener('click', function (e) { if (e.target === this) this.classList.remove('open'); });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-pay]'); if (b) openPay(+b.getAttribute('data-pay'), +b.getAttribute('data-amt'));
+  });
 
   // ---- new booking form ----
   var nbServices = [], nbPlan = 'day', nbPicked = [];

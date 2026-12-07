@@ -127,7 +127,9 @@
 <section class="view" id="view-payments">
 <div class="grid grid-4 kpis" id="pay-kpis"></div>
 <section class="card">
-<div class="table-wrap"><table><thead><tr><th>তারিখ</th><th>কাস্টমার</th><th>বিবরণ</th><th>টাকা</th><th>মাধ্যম</th><th>স্ট্যাটাস</th><th>কাজ</th></tr></thead><tbody id="payments-body"></tbody></table></div>
+<div class="sec-head"><div class="filters" id="pay-filters"></div><button class="btn btn-gold" id="btn-escalate" style="padding:10px 18px;font-size:15px">বকেয়া যাচাই ও এসক্যালেশন চালান</button></div>
+<p class="muted" style="margin:0 0 12px">ধাপ: সময় পার → নোটিশ → ব্ল্যাকলিস্ট (অ্যাকাউন্ট বন্ধ) → আইনি পদক্ষেপের জন্য প্রস্তুত। দিনের হিসাব সেটিংসে বদলানো যায়। কাস্টমার "পেমেন্ট জমা দিয়েছি" বললে সেটা যাচাইয়ের আগে এসক্যালেট হয় না।</p>
+<div class="table-wrap"><table><thead><tr><th>তারিখ</th><th>কাস্টমার</th><th>বিবরণ / TrxID</th><th>টাকা</th><th>মাধ্যম</th><th>স্ট্যাটাস</th><th>কাজ</th></tr></thead><tbody id="payments-body"></tbody></table></div>
 </section></section>
 
 <section class="view" id="view-reports"><section class="card">
@@ -143,6 +145,15 @@
 <label class="field">অভিযোগ জানানোর সময় (ঘণ্টা)<input name="report_hours" type="number" placeholder="48"></label>
 <label class="field">পুলিশ ভেরিফিকেশন নবায়ন (মাস)<input name="reverify_months" type="number" placeholder="12"></label>
 <label class="field full">সার্ভিস এলাকা (কমা দিয়ে লিখুন)<input name="areas" type="text"></label>
+<h3 class="full" style="margin:14px 0 0">পেমেন্ট</h3>
+<label class="field">বিকাশ নম্বর (Send Money)<input name="bkash_number" type="tel" placeholder="01XXXXXXXXX"></label>
+<label class="field">নগদ নম্বর (Send Money)<input name="nagad_number" type="tel" placeholder="01XXXXXXXXX"></label>
+<label class="field">রকেট নম্বর (Send Money)<input name="rocket_number" type="tel" placeholder="01XXXXXXXXX-X"></label>
+<label class="field full">ব্যাংকের তথ্য (কাস্টমারকে যেভাবে দেখাবে)<textarea name="bank_details" rows="3" placeholder="ব্যাংকের নাম, শাখা, অ্যাকাউন্টের নাম, অ্যাকাউন্ট নম্বর"></textarea></label>
+<label class="field">কাজ শেষের পর পেমেন্টের সময় (ঘণ্টা)<input name="pay_deadline_hours" type="number" min="0" placeholder="2"></label>
+<label class="field">চূড়ান্ত নোটিশ (সময় পারের কত দিন পর)<input name="notice_after_days" type="number" min="0" placeholder="3"></label>
+<label class="field">ব্ল্যাকলিস্ট (সময় পারের কত দিন পর)<input name="blacklist_after_days" type="number" min="0" placeholder="7"></label>
+<label class="field">আইনি পদক্ষেপের জন্য প্রস্তুত (কত দিন পর)<input name="legal_after_days" type="number" min="0" placeholder="15"></label>
 <div class="full"><button type="submit" class="btn btn-green">সেটিংস সেভ করুন</button></div>
 </form>
 <h2 style="font-size:22px;margin:28px 0 8px">নতুন অ্যাডমিন যোগ করা</h2>
@@ -166,9 +177,9 @@
   var TITLES = { dashboard:'ড্যাশবোর্ড', bookings:'বুকিং', khalas:'খালা (হেল্পিং হ্যান্ড)', customers:'কাস্টমার', services:'সার্ভিস ও দাম', subs:'সাবস্ক্রিপশন', payments:'পেমেন্ট', reports:'রিভিউ ও অভিযোগ', settings:'সেটিংস' };
   var RTYPE = { review:'রিভিউ', damage:'ক্ষতি', theft:'চুরির অভিযোগ', behaviour:'আচরণ', other:'অন্যান্য' };
   var RSTAT = { open:'নতুন', investigating:'তদন্ত চলছে', closed:'নিষ্পত্তি' };
-  var METHOD = { cash:'ক্যাশ', bkash:'বিকাশ', nagad:'নগদ', card:'কার্ড', other:'অন্যান্য' };
+  var METHOD = { cash:'ক্যাশ', bkash:'বিকাশ', nagad:'নগদ', rocket:'রকেট', bank:'ব্যাংক', card:'কার্ড', gateway:'অনলাইন (কার্ড/MFS)', other:'অন্যান্য' };
   var me = null, current = 'dashboard';
-  var pFilter = 'all', bFilter = 'all', kFilter = 'pending', cFilter = 'all', rFilter = 'open';
+  var payFilter = 'all', pFilter = 'all', bFilter = 'all', kFilter = 'pending', cFilter = 'all', rFilter = 'open';
   var cache = { khalas: [], customers: [], services: [] };
 
   function tag(t, c) { return '<span class="tag ' + (c || '') + '">' + esc(t) + '</span>'; }
@@ -370,22 +381,49 @@
   }
 
   // ---------------- PAYMENTS ----------------
+  var ESC = { none: '', reminded: 'সময় পার', notice: 'চূড়ান্ত নোটিশ', blacklisted: 'ব্ল্যাকলিস্ট', legal: 'আইনি পদক্ষেপ' };
+  function isOverdue(p) { return p.status === 'due' && p.due_at && new Date(p.due_at).getTime() < Date.now(); }
   async function rPayments() {
-    var r = await sb.from('payments').select('*,customer:profiles!payments_customer_id_fkey(full_name,phone)').order('id', { ascending: false }).limit(300);
+    var r = await sb.from('payments').select('*,customer:profiles!payments_customer_id_fkey(id,full_name,phone,blacklisted)').order('id', { ascending: false }).limit(300);
     if (r.error) throw r.error;
-    var sum = function (st) { return r.data.filter(function (p) { return p.status === st; }).reduce(function (a, p) { return a + p.amount; }, 0); };
-    var cnt = function (st) { return r.data.filter(function (p) { return p.status === st; }).length; };
+    var all = r.data;
+    var sum = function (f) { return all.filter(f).reduce(function (a, p) { return a + p.amount; }, 0); };
+    var cnt = function (f) { return all.filter(f).length; };
+    var paid = function (p) { return p.status === 'paid'; }, due = function (p) { return p.status === 'due'; }, sub = function (p) { return p.status === 'submitted'; };
     $('#pay-kpis').innerHTML =
-      '<div class="card kpi"><p>মোট পরিশোধিত</p><b>' + KL.taka(sum('paid')) + '</b></div>' +
-      '<div class="card kpi"><p>বাকি আছে</p><b>' + KL.taka(sum('due')) + '</b></div>' +
-      '<div class="card kpi"><p>পরিশোধিত লেনদেন</p><b>' + bn(cnt('paid')) + '</b></div>' +
-      '<div class="card kpi dark"><p>বাকি লেনদেন</p><b>' + bn(cnt('due')) + '</b></div>';
-    $('#payments-body').innerHTML = r.data.length ? r.data.map(function (p) {
+      '<div class="card kpi"><p>মোট পরিশোধিত</p><b>' + KL.taka(sum(paid)) + '</b></div>' +
+      '<div class="card kpi"><p>বাকি আছে</p><b>' + KL.taka(sum(due)) + '</b></div>' +
+      '<div class="card kpi"><p>যাচাই বাকি (TrxID জমা)</p><b>' + bn(cnt(sub)) + '</b></div>' +
+      '<div class="card kpi dark"><p>সময় পার হওয়া বকেয়া</p><b>' + bn(cnt(isOverdue)) + ' টি · ' + KL.taka(sum(isOverdue)) + '</b></div>';
+    chips($('#pay-filters'), [['all', 'সব'], ['submitted', 'যাচাই বাকি'], ['overdue', 'সময় পার'], ['due', 'বাকি'], ['paid', 'পরিশোধিত']], payFilter, function (k) { payFilter = k; rPayments(); });
+    var list = all.filter(function (p) { return payFilter === 'all' || (payFilter === 'overdue' ? isOverdue(p) : p.status === payFilter); });
+    $('#payments-body').innerHTML = list.length ? list.map(function (p) {
       var m = '<select class="sel" data-method="' + p.id + '" aria-label="মাধ্যম">' + Object.keys(METHOD).map(function (k) { return '<option value="' + k + '"' + (k === p.method ? ' selected' : '') + '>' + METHOD[k] + '</option>'; }).join('') + '</select>';
-      var st = p.status === 'paid' ? tag('পরিশোধিত', 'ok') : p.status === 'refunded' ? tag('ফেরত / বাতিল', 'red') : tag('বাকি', 'warn');
-      return '<tr><td>' + KL.date(p.created_at.slice(0, 10)) + '</td><td><b>' + esc(p.customer && p.customer.full_name) + '</b><small>' + phone(p.customer && p.customer.phone) + '</small></td><td>' + esc(p.note || '') + '</td><td>' + KL.taka(p.amount) + '</td><td>' + m + '</td><td>' + st + '</td><td>' + (p.status === 'due' ? '<button class="mini-btn green" data-act="mark-paid" data-id="' + p.id + '">পরিশোধিত</button>' : '') + '</td></tr>';
+      var st = p.status === 'paid' ? tag('পরিশোধিত', 'ok') : p.status === 'refunded' ? tag('ফেরত / বাতিল', 'red') : p.status === 'submitted' ? tag('যাচাই বাকি', 'blue') : isOverdue(p) ? tag('সময় পার', 'red') : tag('বাকি', 'warn');
+      if (p.escalation !== 'none' && p.status === 'due') st += ' ' + tag(ESC[p.escalation], 'red');
+      if (p.due_at && p.status === 'due') st += '<small>শেষ সময়: ' + KL.date(p.due_at) + '</small>';
+      var info = esc(p.note || '') + (p.trx_id ? '<small>' + esc(METHOD[p.method] || '') + ' · TrxID: <b>' + esc(p.trx_id) + '</b>' + (p.sender_number ? ' · ' + esc(p.sender_number) : '') + '</small>' : '') + (p.case_ref ? '<small>⚖ ' + esc(p.case_ref) + '</small>' : '');
+      var act = '';
+      if (p.status === 'submitted') act = '<button class="mini-btn green" data-act="pay-verify" data-id="' + p.id + '">মিলেছে, পরিশোধিত</button><button class="mini-btn red" data-act="pay-reject" data-id="' + p.id + '">মেলেনি</button>';
+      else if (p.status === 'due') {
+        act = '<button class="mini-btn green" data-act="mark-paid" data-id="' + p.id + '">পরিশোধিত (ক্যাশ)</button>';
+        if (isOverdue(p)) {
+          act += '<button class="mini-btn grey" data-act="pay-notice" data-id="' + p.id + '">নোটিশ</button><button class="mini-btn red" data-act="pay-blacklist" data-id="' + p.id + '" data-cid="' + p.customer_id + '">ব্ল্যাকলিস্ট</button>';
+        }
+        if (p.escalation === 'legal' || p.escalation === 'blacklisted') act += '<button class="mini-btn gold" data-act="pay-case" data-id="' + p.id + '">আইনি তথ্য</button>';
+      }
+      if (p.status === 'paid' && p.customer && p.customer.blacklisted) act += '<button class="mini-btn green" data-act="unblacklist" data-id="' + p.customer_id + '">ব্ল্যাকলিস্ট তুলুন</button>';
+      return '<tr><td>' + KL.date(p.created_at.slice(0, 10)) + '</td><td><b>' + esc(p.customer && p.customer.full_name) + '</b>' + (p.customer && p.customer.blacklisted ? ' ' + tag('ব্ল্যাকলিস্টেড', 'red') : '') + '<small>' + phone(p.customer && p.customer.phone) + '</small></td><td>' + info + '</td><td>' + KL.taka(p.amount) + '</td><td>' + m + '</td><td>' + st + '</td><td><div class="btns">' + act + '</div></td></tr>';
     }).join('') : empty(7);
   }
+  $('#btn-escalate').addEventListener('click', async function () {
+    if (!confirm('সময় পার হওয়া সব বকেয়া যাচাই করে পরের ধাপে পাঠানো হবে। দিনের সীমা পার হলে কাস্টমারের অ্যাকাউন্ট ব্ল্যাকলিস্ট ও বন্ধ হবে। চালাবেন?')) return;
+    this.disabled = true; var r = await sb.rpc('escalate_overdue'); this.disabled = false;
+    if (r.error) return fail(r.error);
+    var n = r.data || {};
+    toast('নোটিশ ' + bn(n.notice || 0) + ' · ব্ল্যাকলিস্ট ' + bn(n.blacklisted || 0) + ' · আইনি ধাপ ' + bn(n.legal || 0) + ' · নতুন সময় পার ' + bn(n.reminded || 0));
+    rPayments();
+  });
 
   // ---------------- REPORTS ----------------
   async function rReports() {
@@ -411,7 +449,7 @@
   }
   $('#settings-form').addEventListener('submit', async function (e) {
     e.preventDefault();
-    var rows = ['helpline', 'protect_limit', 'report_hours', 'reverify_months', 'areas'].map(function (k) { return { key: k, value: this.elements[k].value.trim() }; }, this);
+    var rows = ['helpline', 'protect_limit', 'report_hours', 'reverify_months', 'areas', 'bkash_number', 'nagad_number', 'rocket_number', 'bank_details', 'pay_deadline_hours', 'notice_after_days', 'blacklist_after_days', 'legal_after_days'].map(function (k) { return { key: k, value: this.elements[k].value.trim() }; }, this);
     var r = await sb.from('settings').upsert(rows);
     r.error ? fail(r.error) : toast('সেটিংস সেভ হয়েছে');
   });
@@ -459,7 +497,7 @@
         r = await upd('profiles', id, { verify_status: 'rejected' }); if (!r.error) { toast('বাতিল করা হয়েছে'); closeModal(); } break;
       case 'block': if (!confirm('ব্লক করবেন?')) { b.disabled = false; return; }
         r = await upd('profiles', id, { status: 'blocked' }); if (!r.error) toast('ব্লক করা হয়েছে'); break;
-      case 'unblock': r = await upd('profiles', id, { status: 'active' }); if (!r.error) toast('আবার চালু করা হয়েছে'); break;
+      case 'unblock': r = await upd('profiles', id, { status: 'active', blacklisted: false, blacklist_reason: null }); if (!r.error) toast('আবার চালু করা হয়েছে'); break;
       case 'make-admin': if (!confirm('এই ব্যক্তিকে অ্যাডমিন বানাবেন? তিনি সব NID ও তথ্য দেখতে পারবেন।')) { b.disabled = false; return; }
         r = await upd('profiles', id, { role: 'admin', status: 'active', verify_status: 'verified' }); if (!r.error) toast('অ্যাডমিন বানানো হয়েছে'); break;
       case 'remove-admin': if (!confirm('অ্যাডমিন অনুমতি সরাবেন?')) { b.disabled = false; return; }
@@ -470,6 +508,18 @@
         r = await upd('subscriptions', +id, { end_date: d.toISOString().slice(0, 10), status: 'active' }); if (!r.error) toast('১ মাস বাড়ানো হয়েছে'); break;
       case 'cancel-sub': if (!confirm('সাবস্ক্রিপশন বাতিল করবেন?')) { b.disabled = false; return; }
         r = await upd('subscriptions', +id, { status: 'cancelled' }); if (!r.error) toast('সাবস্ক্রিপশন বাতিল'); break;
+      case 'pay-verify': r = await upd('payments', +id, { status: 'paid', paid_at: new Date().toISOString() }); if (!r.error) toast('পেমেন্ট নিশ্চিত হয়েছে'); break;
+      case 'pay-reject': if (!confirm('TrxID মেলেনি? পেমেন্টটি আবার "বাকি" হয়ে যাবে।')) { b.disabled = false; return; }
+        r = await upd('payments', +id, { status: 'due', trx_id: null, sender_number: null }); if (!r.error) toast('বাকি হিসেবে ফেরত গেছে'); break;
+      case 'pay-notice': r = await upd('payments', +id, { escalation: 'notice', escalated_at: new Date().toISOString() }); if (!r.error) toast('চূড়ান্ত নোটিশ মার্ক হয়েছে'); break;
+      case 'pay-blacklist': if (!confirm('এই কাস্টমারকে ব্ল্যাকলিস্ট করবেন? অ্যাকাউন্ট বন্ধ হবে এবং আর বুকিং করতে পারবে না।')) { b.disabled = false; return; }
+        r = await upd('payments', +id, { escalation: 'blacklisted', escalated_at: new Date().toISOString() });
+        if (!r.error) r = await upd('profiles', b.getAttribute('data-cid'), { blacklisted: true, blacklisted_at: new Date().toISOString(), blacklist_reason: 'বকেয়া পেমেন্ট', status: 'blocked' });
+        if (!r.error) toast('ব্ল্যাকলিস্ট করা হয়েছে'); break;
+      case 'unblacklist': r = await upd('profiles', id, { blacklisted: false, blacklist_reason: null, blacklisted_at: null, status: 'active' }); if (!r.error) toast('ব্ল্যাকলিস্ট থেকে সরানো হয়েছে'); break;
+      case 'pay-case': var pr = await sb.from('payments').select('case_ref,case_note').eq('id', +id).single(); b.disabled = false;
+        openModal('আইনি পদক্ষেপের তথ্য', '<p class="muted" style="margin-top:0">লিগ্যাল নোটিশ, থানায় জিডি বা মামলা — কী করা হলো ও নম্বর এখানে রাখুন। এই ধাপ শুধু আপনি নিজে ঠিক করুন, সিস্টেম নিজে থেকে থানায় কিছু করে না।</p><label class="field">জিডি / মামলা / নোটিশ নম্বর<input id="case-ref" value="' + esc((pr.data && pr.data.case_ref) || '') + '"></label><label class="field">নোট<textarea id="case-note" rows="4">' + esc((pr.data && pr.data.case_note) || '') + '</textarea></label><div class="btns"><button class="btn btn-green" id="case-save" data-id="' + id + '">সেভ করুন</button></div>');
+        return;
       case 'mark-paid': r = await upd('payments', +id, { status: 'paid', paid_at: new Date().toISOString() }); if (!r.error) toast('পরিশোধিত হিসেবে মার্ক হয়েছে'); break;
       case 'investigate': r = await upd('reports', +id, { status: 'investigating' });
         var kid = b.getAttribute('data-khala'); if (!r.error && kid) r = await upd('profiles', kid, { status: 'frozen' });
@@ -500,6 +550,11 @@
 
   // ---------------- modal + new booking ----------------
   var modal = $('#modal');
+  document.addEventListener('click', async function (e) {
+    var s = e.target.closest('#case-save'); if (!s) return;
+    var r = await upd('payments', +s.getAttribute('data-id'), { case_ref: $('#case-ref').value.trim() || null, case_note: $('#case-note').value.trim() || null, escalation: 'legal' });
+    if (r.error) return fail(r.error); toast('আইনি তথ্য সেভ হয়েছে'); closeModal(); rPayments();
+  });
   function openModal(title, html) { $('#modal-title').textContent = title; $('#modal-body').innerHTML = html; modal.classList.add('open'); }
   function closeModal() { modal.classList.remove('open'); }
   modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
