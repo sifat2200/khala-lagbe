@@ -5,7 +5,7 @@
 //   "service_role" / "secret" key here.)
 // =============================================================
 window.KL_CONFIG = {
-  SUPABASE_URL: 'https://wblyollaqfbhxhduqjfn.supabase.co/rest/v1/',
+  SUPABASE_URL: 'https://wblyollaqfbhxhduqjfn.supabase.co',
   SUPABASE_ANON_KEY: 'sb_publishable_rVKxwgmgBncg0af3YUTJdw_GPfRP4vl'
 };
 
