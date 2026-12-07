@@ -1,0 +1,9 @@
+{
+  "name": "khala-lagbe",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@vercel/functions": "latest",
+    "standardwebhooks": "^1.0.0"
+  }
+}

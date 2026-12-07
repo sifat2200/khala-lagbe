@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>লগইন ও রেজিস্ট্রেশন — খালা লাগবে</title>
+<meta name="theme-color" content="#0A4A3A">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23F4A62A'/%3E%3Cpath d='M14 30 32 16l18 14v20H14z' fill='none' stroke='%230A4A3A' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="auth">
+<aside class="auth-side">
+<a href="index.html" class="logo"><span class="logo-mark"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0A4A3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></span><span class="logo-text">খালা লাগবে</span></a>
+<div>
+<h1 class="auth-title">দুই পক্ষই যাচাইকৃত,<br><span>তাই দুই পক্ষই নিশ্চিন্ত</span></h1>
+<p class="auth-lead">আপনার বাসায় যে খালা আসবেন তার পরিচয় আমরা যাচাই করি। একইভাবে খালার নিরাপত্তার জন্য কাস্টমারের পরিচয়ও যাচাই করা হয়।</p>
+</div>
+<ol class="auth-steps">
+<li><b>১</b>ফোন নম্বর ও পাসওয়ার্ড দিয়ে সাইন আপ (একবার OTP যাচাই)</li>
+<li><b>২</b>NID কার্ডের ছবি ও ক্যামেরায় ফেস ভেরিফিকেশন</li>
+<li><b>৩</b>এরপর প্রতিবার ফোন নম্বর ও পাসওয়ার্ড দিয়ে লগইন</li>
+</ol>
+<p class="auth-note">আপনার NID তথ্য প্রাইভেট স্টোরেজে রাখা হয় এবং শুধু পরিচয় যাচাই ও নিরাপত্তার কাজে ব্যবহার হয়। আপনার সম্মতি ছাড়া কারও সাথে শেয়ার করা হয় না।</p>
+</aside>
+
+<main class="auth-main">
+<div class="auth-box">
+
+<div class="alert" id="setup-alert" hidden>ওয়েবসাইট এখনো ডেটাবেসের সাথে যুক্ত হয়নি। <code>config.js</code>-এ Supabase URL ও key বসান।</div>
+
+<div class="toggle role-toggle" id="tabs" role="tablist" aria-label="লগইন বা সাইন আপ">
+<button type="button" class="active" data-tab="login" aria-pressed="true">লগইন</button>
+<button type="button" data-tab="signup" aria-pressed="false">নতুন অ্যাকাউন্ট</button>
+</div>
+
+<!-- LOGIN -->
+<section id="step-login">
+<h2 class="form-title">লগইন করুন</h2>
+<p class="form-sub">আপনার মোবাইল নম্বর ও পাসওয়ার্ড দিন।</p>
+<form id="login-form" class="auth-form">
+<label class="field">মোবাইল নম্বর<input name="phone" type="tel" inputmode="numeric" required placeholder="01XXXXXXXXX" autocomplete="username"></label>
+<label class="field">পাসওয়ার্ড<input name="password" type="password" required placeholder="আপনার পাসওয়ার্ড" autocomplete="current-password"></label>
+<label class="showpw"><input type="checkbox" data-showpw> পাসওয়ার্ড দেখান</label>
+<p class="form-error" id="login-error" role="alert" hidden></p>
+<button type="submit" class="btn btn-gold btn-block" id="login-btn">লগইন</button>
+<div class="otp-links"><button type="button" class="link-btn" id="forgot-btn">পাসওয়ার্ড ভুলে গেছেন বা সেট করেননি?</button></div>
+</form>
+<p class="center" style="margin-top:14px">অ্যাকাউন্ট নেই? <button type="button" class="link-btn" data-goto="signup">নতুন অ্যাকাউন্ট খুলুন</button></p>
+</section>
+
+<!-- SIGN UP: everything on one page -->
+<section id="step-signup" hidden>
+<h2 class="form-title">নতুন অ্যাকাউন্ট খুলুন</h2>
+<p class="form-sub">নিচের সব তথ্য একবার দিলেই হবে। এরপর থেকে শুধু ফোন নম্বর ও পাসওয়ার্ড দিয়ে লগইন করবেন।</p>
+<div class="toggle role-toggle" role="group" aria-label="অ্যাকাউন্টের ধরন">
+<button type="button" class="active" data-role="customer" aria-pressed="true">আমি কাস্টমার</button>
+<button type="button" data-role="khala" aria-pressed="false">আমি খালা</button>
+</div>
+<form id="signup-form" class="auth-form" novalidate>
+
+<h3 class="sec-h"><b>১</b> আপনার পরিচয়</h3>
+<label class="field">পূর্ণ নাম (NID অনুযায়ী)<input name="full_name" type="text" required placeholder="যেমন: রহিমা বেগম" autocomplete="name"></label>
+<label class="field">মোবাইল নম্বর<input name="phone" type="tel" inputmode="numeric" required placeholder="01XXXXXXXXX" autocomplete="tel"></label>
+<div class="two">
+<label class="field">পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)<input name="password" type="password" required minlength="6" placeholder="পাসওয়ার্ড বানান" autocomplete="new-password"></label>
+<label class="field">পাসওয়ার্ড আবার লিখুন<input name="password2" type="password" required minlength="6" placeholder="একই পাসওয়ার্ড" autocomplete="new-password"></label>
+</div>
+<label class="showpw"><input type="checkbox" data-showpw> পাসওয়ার্ড দেখান</label>
+<label class="field">বাসার ঠিকানা<input name="address" type="text" required placeholder="বাসা নম্বর, রোড, এলাকা" autocomplete="street-address"></label>
+<label class="field">এলাকা<input name="area" type="text" required placeholder="যেমন: মিরপুর, ধানমন্ডি"></label>
+
+<h3 class="sec-h"><b>২</b> মোবাইল নম্বর যাচাই</h3>
+<div class="otp-box" id="otp-box">
+<p class="otp-state" id="otp-state">ঠিকানা লেখা শেষ হলে নিচের বাটনে চাপুন। আপনার নম্বরে ৬ সংখ্যার একটি OTP কোড যাবে।</p>
+<button type="button" class="btn btn-green btn-block" id="send-otp-btn">OTP পাঠান</button>
+<div id="otp-entry" hidden>
+<label class="field" style="margin-top:14px">এখানে OTP কোড লিখুন<input id="otp-code" class="otp-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••"></label>
+<button type="button" class="btn btn-gold btn-block" id="check-otp-btn">কোড যাচাই করুন</button>
+<div class="otp-links"><button type="button" class="link-btn" id="su-resend" disabled>আবার পাঠান</button><span class="muted" id="su-otp-phone"></span></div>
+</div>
+<p class="form-error" id="otp-inline-error" role="alert" hidden></p>
+</div>
+
+<fieldset class="lockable" id="kyc-fields" disabled>
+<h3 class="sec-h"><b>৩</b> NID কার্ডের ছবি <small id="kyc-lock-note">(নম্বর যাচাই হলে চালু হবে)</small></h3>
+<div class="two">
+<label class="upload"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0E6B53" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M14 10h4M14 14h4M6 16h6"/></svg><b>NID-এর ১ম পাতা (সামনে)</b><span>ছবি তুলুন বা আপলোড করুন (৫MB পর্যন্ত)</span><input type="file" name="nid_front" accept="image/*"><span class="file-name"></span></label>
+<label class="upload"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0E6B53" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M6 9h12M6 13h12M6 16h8"/></svg><b>NID-এর ২য় পাতা (পেছনে)</b><span>ছবি তুলুন বা আপলোড করুন (৫MB পর্যন্ত)</span><input type="file" name="nid_back" accept="image/*"><span class="file-name"></span></label>
+</div>
+
+<h3 class="sec-h"><b>৪</b> ফেস ভেরিফিকেশন</h3>
+<div class="face" id="face">
+<p class="face-help">আপনার মুখ NID-এর ছবির সাথে মেলানো হবে। গ্যালারি থেকে ছবি নেওয়া যাবে না — এখনই ক্যামেরায় তুলতে হবে। ভালো আলোতে মুখ পরিষ্কার দেখা যায় এমনভাবে তুলুন।</p>
+<p class="face-task">ছবি তোলার সময়: <b id="face-task-text"></b></p>
+<div class="face-stage">
+<video id="face-video" playsinline muted autoplay hidden></video>
+<img id="face-prev" alt="আপনার তোলা ছবি" hidden>
+<div class="face-ph" id="face-ph"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#0E6B53" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="4"/><path d="M5 20c1.5-4 12.5-4 14 0"/></svg></div>
+</div>
+<div class="btns">
+<button type="button" class="btn btn-green" id="face-start">ক্যামেরা চালু করুন</button>
+<button type="button" class="btn btn-gold" id="face-snap" hidden>ছবি তুলুন</button>
+<button type="button" class="btn btn-outline" id="face-retake" hidden>আবার তুলুন</button>
+</div>
+<label class="face-fallback" id="face-fallback" hidden>ক্যামেরা চালু না হলে ফোনের ক্যামেরায় তুলুন: <input type="file" id="face-file" accept="image/*" capture="user"></label>
+<p class="face-status" id="face-status" role="status"></p>
+</div>
+
+<div class="extra" data-show="khala" hidden>
+<p class="extra-title">খালাদের জন্য অতিরিক্ত যাচাই</p>
+<label class="field">স্থায়ী ঠিকানা (গ্রামের বাড়ি)<input name="permanent_address" type="text" placeholder="গ্রাম, ইউনিয়ন, উপজেলা, জেলা"></label>
+<div class="two">
+<label class="field">রেফারেন্স ১ (নাম ও ফোন)<input name="ref1" type="text" placeholder="আগের কাজের বাসা / স্থানীয় পরিচিত"></label>
+<label class="field">রেফারেন্স ২ (নাম ও ফোন)<input name="ref2" type="text" placeholder="পরিবারের সদস্য / জামিনদার"></label>
+</div>
+<label class="upload upload-row"><span class="grow"><b>পুলিশ ভেরিফিকেশন / ক্লিয়ারেন্স</b><br>না থাকলে আমরা করিয়ে দেব</span><input type="file" name="police" accept="image/*,.pdf"><span class="file-name"></span></label>
+<label class="field">কোন কাজে দক্ষ<input name="skills" type="text" placeholder="রান্না, রান্নাঘর পরিষ্কার, ওয়াশরুম, পুরো বাসা…"></label>
+</div>
+
+<label class="consent"><input type="checkbox" name="consent"><span>আমি সম্মতি দিচ্ছি যে আমার NID, ফেস ছবি ও দেওয়া তথ্য পরিচয় যাচাই ও নিরাপত্তার জন্য ব্যবহার হবে, এবং আমি <a href="safety.html" target="_blank">নিরাপত্তা নীতি ও শর্তাবলি</a> পড়ে মেনে নিচ্ছি।</span></label>
+<p class="form-error" id="signup-error" role="alert" hidden></p>
+<button type="submit" class="btn btn-gold btn-block" id="signup-btn" style="font-size:19px"><span data-show="customer">অ্যাকাউন্ট খুলুন</span><span data-show="khala" hidden>রেজিস্ট্রেশন জমা দিন</span></button>
+</fieldset>
+</form>
+<p class="center" style="margin-top:14px">আগেই অ্যাকাউন্ট আছে? <button type="button" class="link-btn" data-goto="login">লগইন করুন</button></p>
+</section>
+
+<!-- OTP (password reset only) -->
+<section id="step-otp" hidden>
+<h2 class="form-title">OTP কোড দিন</h2>
+<p class="form-sub"><span id="otp-phone"></span> নম্বরে পাঠানো ৬ সংখ্যার কোডটি লিখুন।</p>
+<form id="otp-form" class="auth-form">
+<label class="field">OTP কোড<input name="otp" class="otp-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required placeholder="••••••"></label>
+<p class="form-error" id="otp-error" role="alert" hidden></p>
+<button type="submit" class="btn btn-green btn-block" id="verify-btn">যাচাই করুন</button>
+<div class="otp-links"><button type="button" class="link-btn" id="resend-btn" disabled>আবার পাঠান</button><button type="button" class="link-btn" id="change-phone">নম্বর বদলান</button></div>
+</form>
+</section>
+
+<!-- NEW PASSWORD (after reset OTP) -->
+<section id="step-newpass" hidden>
+<h2 class="form-title">নতুন পাসওয়ার্ড দিন</h2>
+<p class="form-sub">এরপর থেকে এই পাসওয়ার্ড দিয়ে লগইন করবেন।</p>
+<form id="newpass-form" class="auth-form">
+<label class="field">নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)<input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
+<label class="field">আবার লিখুন<input name="password2" type="password" required minlength="6" autocomplete="new-password"></label>
+<label class="showpw"><input type="checkbox" data-showpw> পাসওয়ার্ড দেখান</label>
+<p class="form-error" id="newpass-error" role="alert" hidden></p>
+<button type="submit" class="btn btn-green btn-block" id="newpass-btn">পাসওয়ার্ড সেভ করুন</button>
+</form>
+</section>
+
+<p class="center" style="margin-top:22px"><a href="index.html">← হোমপেজে ফিরে যান</a></p>
+</div>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="main.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var phone = null, mode = 'signup', resendTimer = null, faceBlob = null, faceStream = null, faceTask = '';
+  var STEPS = ['login', 'signup', 'otp', 'newpass'];
+
+  function show(step) {
+    STEPS.forEach(function (s) { $('#step-' + s).hidden = s !== step; });
+    $('#tabs').hidden = !(step === 'login' || step === 'signup');
+    document.querySelectorAll('[data-tab]').forEach(function (b) { var on = b.getAttribute('data-tab') === step; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    if (step !== 'signup') stopCamera();
+    var f = $('#step-' + step + ' input'); if (f && step !== 'signup') f.focus();
+  }
+  function fail(id, msg) { var e = $(id); e.textContent = msg; e.hidden = !msg; return false; }
+  function busy(btn, on) { if (!btn.dataset.label) btn.dataset.label = btn.innerHTML; btn.disabled = on; btn.innerHTML = on ? 'অপেক্ষা করুন…' : btn.dataset.label; }
+  function digits(v) { return String(v).replace(/[০-৯]/g, function (x) { return '০১২৩৪৫৬৭৮৯'.indexOf(x); }).replace(/\D/g, ''); }
+  function role() { return document.querySelector('[data-role].active').getAttribute('data-role'); }
+  function setRole(r) { var b = document.querySelector('[data-role="' + r + '"]'); if (b) b.click(); }
+  function loginErr(e) {
+    var m = (e && e.message) || '';
+    if (/invalid login|invalid credentials/i.test(m)) return 'ফোন নম্বর বা পাসওয়ার্ড ভুল। পাসওয়ার্ড সেট না করে থাকলে নিচে "পাসওয়ার্ড ভুলে গেছেন বা সেট করেননি?" চাপুন।';
+    if (/already registered|already been registered|exists/i.test(m)) return 'এই নম্বরে আগেই অ্যাকাউন্ট আছে। "লগইন" ট্যাবে যান।';
+    if (/password.*(short|least|characters|weak)/i.test(m)) return 'পাসওয়ার্ড আরও বড় বা শক্ত দিন (কমপক্ষে ৬ অক্ষর)।';
+    if (/not confirmed/i.test(m)) return 'নম্বর যাচাই হয়নি। "নতুন অ্যাকাউন্ট" ট্যাবে আবার সাইন আপ করে OTP দিন।';
+    return KL.err(e);
+  }
+
+  if (!window.sb) { $('#setup-alert').hidden = false; document.querySelectorAll('button[type=submit]').forEach(function (b) { b.disabled = true; }); return; }
+
+  // tabs and links
+  document.querySelectorAll('[data-tab],[data-goto]').forEach(function (b) {
+    b.addEventListener('click', function () { show(b.getAttribute('data-tab') || b.getAttribute('data-goto')); });
+  });
+  document.querySelectorAll('[data-showpw]').forEach(function (c) {
+    c.addEventListener('change', function () { c.closest('form').querySelectorAll('input[type=password],input[data-pw]').forEach(function (i) { i.type = c.checked ? 'text' : 'password'; i.setAttribute('data-pw', '1'); }); });
+  });
+
+  // ---- after login: where to go ----
+  async function createPendingBooking() {
+    var raw = null; try { raw = sessionStorage.getItem('kl_booking'); } catch (e) {}
+    if (!raw) return;
+    var d = JSON.parse(raw);
+    var user = (await sb.auth.getUser()).data.user;
+    var res = await sb.from('bookings').insert({
+      customer_id: user.id, services: d.services, plan: d.plan || 'day',
+      scheduled_at: d.when ? new Date(d.when).toISOString() : null, area: d.area || null
+    });
+    if (!res.error) { try { sessionStorage.removeItem('kl_booking'); sessionStorage.setItem('kl_booked', '1'); } catch (e) {} }
+  }
+  async function afterLogin() {
+    var user = (await sb.auth.getUser()).data.user;
+    if (!user) { show('login'); return; }
+    var res = await sb.from('profiles').select('role,status').eq('id', user.id).maybeSingle();
+    if (res.data) {
+      if (res.data.role === 'admin') { location.href = 'admin.html'; return; }
+      if (res.data.role === 'customer' && res.data.status === 'active') await createPendingBooking();
+      location.href = 'account.html';
+    } else {
+      // phone already verified, but the form was never finished -> go back to the sign-up page in "verified" state
+      var saved = null; try { saved = sessionStorage.getItem('kl_signup_role'); } catch (e) {}
+      if (saved) setRole(saved);
+      show('signup'); markVerified(user.phone);
+    }
+  }
+  sb.auth.getSession().then(function (r) { if (r.data.session) afterLogin(); });
+
+  // ---- LOGIN ----
+  $('#login-form').addEventListener('submit', async function (e) {
+    e.preventDefault(); fail('#login-error', '');
+    var p = KL.toE164(this.phone.value);
+    if (!p) return fail('#login-error', 'সঠিক মোবাইল নম্বর দিন, যেমন 01712345678');
+    if (!this.password.value) return fail('#login-error', 'পাসওয়ার্ড লিখুন');
+    var btn = $('#login-btn'); busy(btn, true);
+    var r = await sb.auth.signInWithPassword({ phone: p, password: this.password.value });
+    busy(btn, false);
+    if (r.error) return fail('#login-error', loginErr(r.error));
+    afterLogin();
+  });
+
+  // ---- RESET PASSWORD (OTP page) ----
+  function startResendTimer(btn) {
+    var left = 60;
+    btn.disabled = true; clearInterval(resendTimer);
+    resendTimer = setInterval(function () {
+      left--; btn.textContent = left > 0 ? 'আবার পাঠান (' + KL.bn(left) + ')' : 'আবার পাঠান';
+      if (left <= 0) { clearInterval(resendTimer); btn.disabled = false; }
+    }, 1000);
+  }
+  $('#forgot-btn').addEventListener('click', async function () {
+    fail('#login-error', '');
+    var p = KL.toE164($('#login-form').phone.value);
+    if (!p) return fail('#login-error', 'আগে উপরে আপনার মোবাইল নম্বর লিখুন, তারপর এখানে চাপুন');
+    phone = p; mode = 'reset';
+    var btn = this; btn.disabled = true;
+    var r = await sb.auth.signInWithOtp({ phone: phone, options: { shouldCreateUser: false } });
+    btn.disabled = false;
+    if (r.error) return fail('#login-error', loginErr(r.error));
+    $('#otp-phone').textContent = KL.localPhone(phone.slice(1));
+    startResendTimer($('#resend-btn')); show('otp');
+  });
+  $('#resend-btn').addEventListener('click', async function () {
+    fail('#otp-error', '');
+    var r = await sb.auth.signInWithOtp({ phone: phone, options: { shouldCreateUser: false } });
+    if (r.error) return fail('#otp-error', loginErr(r.error));
+    KL.toast('নতুন কোড পাঠানো হয়েছে'); startResendTimer(this);
+  });
+  $('#change-phone').addEventListener('click', function () { clearInterval(resendTimer); show('login'); });
+  $('#otp-form').addEventListener('submit', async function (e) {
+    e.preventDefault(); fail('#otp-error', '');
+    var token = digits(this.otp.value);
+    if (token.length !== 6) return fail('#otp-error', '৬ সংখ্যার কোড দিন');
+    var btn = $('#verify-btn'); busy(btn, true);
+    var r = await sb.auth.verifyOtp({ phone: phone, token: token, type: 'sms' });
+    busy(btn, false);
+    if (r.error) return fail('#otp-error', KL.err(r.error));
+    clearInterval(resendTimer); show('newpass');
+  });
+
+  // ---- SIGN UP: phone check with an inline OTP box ----
+  var verified = false, suPhone = null;
+  var form = $('#signup-form');
+  function markVerified(p) {
+    verified = true;
+    if (p) { suPhone = p.charAt(0) === '+' ? p : '+' + p; form.phone.value = KL.localPhone(suPhone.slice(1)); }
+    ['phone', 'password', 'password2'].forEach(function (n) { form[n].disabled = true; if (n !== 'phone') form[n].required = false; });
+    if (!p) {} 
+    $('#otp-entry').hidden = true; $('#send-otp-btn').hidden = true;
+    var st = $('#otp-state'); st.textContent = '✓ মোবাইল নম্বর যাচাই হয়েছে'; st.className = 'otp-state ok';
+    $('#kyc-fields').disabled = false; $('#kyc-fields').classList.add('open'); $('#kyc-lock-note').hidden = true;
+    clearInterval(resendTimer);
+  }
+  async function sendSignupOtp(isResend) {
+    fail('#otp-inline-error', ''); fail('#signup-error', '');
+    var p = KL.toE164(form.phone.value);
+    if (!form.full_name.value.trim()) return fail('#otp-inline-error', 'আগে উপরে নামটা লিখুন');
+    if (!p) return fail('#otp-inline-error', 'সঠিক মোবাইল নম্বর দিন, যেমন 01712345678');
+    if (form.password.value.length < 6) return fail('#otp-inline-error', 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষর দিন');
+    if (form.password.value !== form.password2.value) return fail('#otp-inline-error', 'দুই জায়গায় পাসওয়ার্ড মেলেনি');
+    if (!form.address.value.trim() || !form.area.value.trim()) return fail('#otp-inline-error', 'বাসার ঠিকানা ও এলাকা লিখুন');
+    suPhone = p;
+    try { sessionStorage.setItem('kl_signup_role', role()); } catch (x) {}
+    var btn = isResend ? $('#su-resend') : $('#send-otp-btn'); btn.disabled = true;
+    var r = isResend ? await sb.auth.resend({ type: 'sms', phone: p }) : await sb.auth.signUp({ phone: p, password: form.password.value });
+    if (r.error) { btn.disabled = false; return fail('#otp-inline-error', loginErr(r.error)); }
+    ['phone'].forEach(function (n) { form[n].readOnly = true; });
+    $('#otp-entry').hidden = false; $('#send-otp-btn').hidden = true;
+    $('#otp-state').textContent = 'আপনার নম্বরে OTP পাঠানো হয়েছে। নিচের ঘরে কোডটি লিখুন।'; $('#otp-state').className = 'otp-state';
+    $('#su-otp-phone').textContent = KL.localPhone(p.slice(1));
+    startResendTimer($('#su-resend'));
+    $('#otp-code').focus();
+  }
+  $('#send-otp-btn').addEventListener('click', function () { sendSignupOtp(false); });
+  $('#su-resend').addEventListener('click', function () { sendSignupOtp(true); });
+  $('#check-otp-btn').addEventListener('click', async function () {
+    fail('#otp-inline-error', '');
+    var token = digits($('#otp-code').value);
+    if (token.length !== 6) return fail('#otp-inline-error', '৬ সংখ্যার কোড দিন');
+    var btn = this; busy(btn, true);
+    var r = await sb.auth.verifyOtp({ phone: suPhone, token: token, type: 'sms' });
+    busy(btn, false);
+    if (r.error) return fail('#otp-inline-error', KL.err(r.error));
+    markVerified(suPhone);
+    $('#kyc-fields').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('#otp-code').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('#check-otp-btn').click(); } });
+
+  // ---- NEW PASSWORD (after reset OTP) ----
+  $('#newpass-form').addEventListener('submit', async function (e) {
+    e.preventDefault(); fail('#newpass-error', '');
+    if (this.password.value.length < 6) return fail('#newpass-error', 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষর দিন');
+    if (this.password.value !== this.password2.value) return fail('#newpass-error', 'দুই জায়গায় পাসওয়ার্ড মেলেনি');
+    var btn = $('#newpass-btn'); busy(btn, true);
+    var r = await sb.auth.updateUser({ password: this.password.value });
+    busy(btn, false);
+    if (r.error) return fail('#newpass-error', loginErr(r.error));
+    KL.toast('নতুন পাসওয়ার্ড সেভ হয়েছে');
+    afterLogin();
+  });
+
+  // ---- FACE VERIFICATION (live camera only) ----
+  var TASKS = ['ডান হাতের দুটি আঙুল (V চিহ্ন) গালের পাশে তুলে ধরুন', 'বাম হাত তুলে হাতের তালু ক্যামেরার দিকে দেখান', 'হালকা হেসে ডান হাতে থাম্বস-আপ দেখান'];
+  function newTask() { faceTask = TASKS[Math.floor(Math.random() * TASKS.length)]; $('#face-task-text').textContent = faceTask; }
+  function faceStatus(msg, bad) { var e = $('#face-status'); e.textContent = msg || ''; e.className = 'face-status' + (bad ? ' bad' : ''); }
+  function stopCamera() { if (faceStream) { faceStream.getTracks().forEach(function (t) { t.stop(); }); faceStream = null; } var v = $('#face-video'); if (v) { v.srcObject = null; v.hidden = true; } }
+  function showPreview(blob) {
+    faceBlob = blob; stopCamera();
+    var img = $('#face-prev'); if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
+    img.dataset.url = URL.createObjectURL(blob); img.src = img.dataset.url; img.hidden = false;
+    $('#face-ph').hidden = true; $('#face-start').hidden = true; $('#face-snap').hidden = true; $('#face-retake').hidden = false;
+    faceStatus('✓ ছবি তোলা হয়েছে', false);
+  }
+  async function faceOk(canvas) {
+    // browsers that support the built-in FaceDetector double-check that a face is visible
+    try {
+      if ('FaceDetector' in window) {
+        var faces = await new window.FaceDetector({ fastMode: true, maxDetectedFaces: 2 }).detect(canvas);
+        if (!faces.length) return false;
+      }
+    } catch (e) {}
+    return true;
+  }
+  $('#face-start').addEventListener('click', async function () {
+    faceStatus('');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('#face-fallback').hidden = false; return faceStatus('এই ব্রাউজারে ক্যামেরা চালু করা যাচ্ছে না। নিচের বাটন দিয়ে ছবি তুলুন।', true); }
+    try {
+      faceStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 720 } }, audio: false });
+      var v = $('#face-video'); v.srcObject = faceStream; v.hidden = false; await v.play().catch(function () {});
+      $('#face-ph').hidden = true; $('#face-start').hidden = true; $('#face-snap').hidden = false;
+      faceStatus('মুখ ফ্রেমের মাঝখানে রাখুন এবং ওপরের নির্দেশ মেনে "ছবি তুলুন" চাপুন।');
+    } catch (err) {
+      $('#face-fallback').hidden = false;
+      faceStatus('ক্যামেরার অনুমতি দেওয়া হয়নি বা ক্যামেরা পাওয়া যায়নি। ব্রাউজারে ক্যামেরার অনুমতি দিন, অথবা নিচের বাটন দিয়ে ছবি তুলুন।', true);
+    }
+  });
+  $('#face-snap').addEventListener('click', async function () {
+    var v = $('#face-video');
+    if (!v.videoWidth) return faceStatus('ক্যামেরা প্রস্তুত হচ্ছে, এক সেকেন্ড পর আবার চাপুন।', true);
+    var c = document.createElement('canvas'), w = Math.min(v.videoWidth, 960);
+    c.width = w; c.height = Math.round(v.videoHeight * w / v.videoWidth);
+    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+    if (!(await faceOk(c))) return faceStatus('ছবিতে মুখ পরিষ্কার দেখা যায়নি। আলোর দিকে মুখ করে আবার তুলুন।', true);
+    c.toBlob(function (b) { if (b) showPreview(b); else faceStatus('ছবি তোলা যায়নি, আবার চেষ্টা করুন।', true); }, 'image/jpeg', 0.85);
+  });
+  $('#face-retake').addEventListener('click', function () {
+    faceBlob = null; $('#face-prev').hidden = true; $('#face-retake').hidden = true; newTask(); faceStatus('');
+    $('#face-start').hidden = false; $('#face-start').click();
+  });
+  $('#face-file').addEventListener('change', function () {
+    var f = this.files[0]; if (!f) return;
+    if (f.size > 5 * 1024 * 1024) return faceStatus('ছবিটি ৫MB-এর বেশি, আবার তুলুন।', true);
+    showPreview(f);
+  });
+  newTask();
+
+  // ---- PROFILE: documents + face ----
+  async function upload(uid, file, name, forceExt) {
+    if (!file) return null;
+    if (file.size > 5 * 1024 * 1024) throw new Error('"' + (file.name || 'ছবি') + '" ফাইলটি ৫MB-এর বেশি। ছোট ছবি দিন।');
+    var ext = forceExt || (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+    var path = uid + '/' + name + '-' + Date.now() + '.' + ext;
+    var r = await sb.storage.from('kyc').upload(path, file, { upsert: true, contentType: file.type || undefined });
+    if (r.error) throw r.error;
+    return path;
+  }
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault(); fail('#signup-error', '');
+    var f = form, r0 = role();
+    if (!verified) return fail('#signup-error', 'আগে মোবাইল নম্বর OTP দিয়ে যাচাই করুন');
+    if (!f.full_name.value.trim()) return fail('#signup-error', 'নাম লিখুন');
+    if (!f.nid_front.files[0] || !f.nid_back.files[0]) return fail('#signup-error', 'NID-এর দুই পাশের ছবি দিন');
+    if (!faceBlob) return fail('#signup-error', 'ফেস ভেরিফিকেশনের ছবি তুলুন');
+    if (!f.address.value.trim() || !f.area.value.trim()) return fail('#signup-error', 'ঠিকানা ও এলাকা লিখুন');
+    if (r0 === 'khala' && (!f.permanent_address.value.trim() || !f.ref1.value.trim())) return fail('#signup-error', 'খালাদের জন্য স্থায়ী ঠিকানা ও অন্তত একজন রেফারেন্স লাগবে');
+    if (!f.consent.checked) return fail('#signup-error', 'সম্মতির ঘরে টিক দিন');
+
+    var btn = $('#signup-btn'); busy(btn, true);
+    try {
+      var uid = (await sb.auth.getUser()).data.user.id;
+      var row = {
+        id: uid, role: r0, full_name: f.full_name.value.trim(),
+        address: f.address.value.trim(), area: f.area.value.trim(),
+        nid_front_path: await upload(uid, f.nid_front.files[0], 'nid_front'),
+        nid_back_path: await upload(uid, f.nid_back.files[0], 'nid_back'),
+        selfie_path: await upload(uid, faceBlob, 'face', 'jpg'),
+        face_challenge: faceTask
+      };
+      if (r0 === 'khala') {
+        row.police_path = await upload(uid, f.police.files[0], 'police');
+        row.permanent_address = f.permanent_address.value.trim();
+        row.ref1 = f.ref1.value.trim(); row.ref2 = f.ref2.value.trim(); row.skills = f.skills.value.trim();
+      }
+      var r = await sb.from('profiles').insert(row);
+      if (r.error) throw r.error;
+      try { sessionStorage.removeItem('kl_signup_role'); } catch (x) {}
+      if (r0 === 'customer') await createPendingBooking();
+      location.href = 'account.html?welcome=1';
+    } catch (err) { fail('#signup-error', KL.err(err)); busy(btn, false); }
+  });
+
+  // arriving from "খালা হও" links: open sign up as khala
+  if (/[?&]role=khala/.test(location.search)) { setRole('khala'); show('signup'); }
+  else if (/[?&]tab=signup/.test(location.search)) show('signup');
+  else show('login');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>অ্যাডমিন প্যানেল — খালা লাগবে</title>
+<meta name="theme-color" content="#0A4A3A">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23F4A62A'/%3E%3Cpath d='M14 30 32 16l18 14v20H14z' fill='none' stroke='%230A4A3A' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.view{display:none}
+.view.active{display:block;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.adm-menu button{display:flex;align-items:center;gap:8px}
+.adm-menu button .count{margin-left:auto;background:#F4A62A;color:#12332B;border-radius:999px;font-size:12px;font-weight:700;padding:1px 8px}
+.adm-menu button.active .count{background:#0A4A3A;color:#fff}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{border:1.5px solid var(--line-2);background:#fff;border-radius:999px;padding:8px 14px;font-weight:600;cursor:pointer;min-height:40px}
+.chip.active{background:var(--green);border-color:var(--green);color:#fff}
+.sel{padding:8px 10px;border-radius:10px;border:1.5px solid var(--line-2);background:#fff;min-height:40px;max-width:190px;font:inherit;font-size:14px}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.form-grid .full{grid-column:1/-1}
+.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+.checks label{display:flex;gap:8px;align-items:center;font-weight:500}
+.kyc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.kyc-grid figure{margin:0;border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
+.kyc-grid img{width:100%;max-height:260px;object-fit:contain;border-radius:8px;background:#F4F8F5}
+.kyc-grid figcaption{font-size:13px;color:var(--muted);margin-top:4px}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:6px 12px;font-size:15px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600}
+.lock{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.logout{margin-top:18px;display:block;text-align:center;color:#9FC2B6;font-size:14px;background:none;border:0;cursor:pointer;width:100%}
+@media (max-width:640px){.form-grid,.kyc-grid,.checks{grid-template-columns:1fr}.sel{max-width:none;width:100%}.kv{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- shown until an admin is logged in -->
+<div class="lock" id="lock">
+<div class="card" style="max-width:440px;text-align:center">
+<h1 style="font-size:28px;margin-bottom:8px">অ্যাডমিন প্যানেল</h1>
+<p class="muted" id="lock-msg">যাচাই করা হচ্ছে…</p>
+<div class="btns" style="justify-content:center;margin-top:14px" id="lock-actions" hidden>
+<a href="login.html" class="btn btn-green">অ্যাডমিন ফোন দিয়ে লগইন</a>
+<button class="btn btn-outline" id="lock-logout" hidden>লগআউট</button>
+</div>
+</div>
+</div>
+
+<div class="adm" id="adm" hidden>
+<aside class="adm-side">
+<a href="index.html" class="logo"><span class="logo-mark" style="width:40px;height:40px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0A4A3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></span><span class="logo-text" style="font-size:22px">খালা লাগবে <small style="font-size:13px;color:#FFD58A">অ্যাডমিন</small></span></a>
+<nav class="adm-menu" aria-label="অ্যাডমিন মেনু">
+<button data-view="dashboard">ড্যাশবোর্ড</button>
+<button data-view="bookings">বুকিং <span class="count" id="c-bookings" hidden></span></button>
+<button data-view="khalas">খালা (হেল্পিং হ্যান্ড) <span class="count" id="c-khalas" hidden></span></button>
+<button data-view="customers">কাস্টমার <span class="count" id="c-customers" hidden></span></button>
+<button data-view="services">সার্ভিস ও দাম</button>
+<button data-view="subs">সাবস্ক্রিপশন</button>
+<button data-view="payments">পেমেন্ট</button>
+<button data-view="reports">রিভিউ ও অভিযোগ <span class="count" id="c-reports" hidden></span></button>
+<button data-view="settings">সেটিংস</button>
+</nav>
+<button class="logout" id="logout">লগআউট</button>
+</aside>
+
+<main class="adm-main">
+<div class="adm-top">
+<div><h1 id="adm-title" style="font-size:32px">ড্যাশবোর্ড</h1><p style="margin:2px 0 0;color:var(--muted);font-size:15px" id="adm-who"></p></div>
+<div class="adm-actions">
+<label class="sr" for="adm-search">খুঁজুন</label>
+<input id="adm-search" type="search" placeholder="এই পেজে খুঁজুন: নাম, ফোন, এলাকা…">
+<button class="btn btn-green" id="btn-new-booking" style="padding:11px 18px;font-size:15px">+ নতুন বুকিং</button>
+</div>
+</div>
+
+<section class="view" id="view-dashboard">
+<div class="grid grid-4 kpis" id="kpis"></div>
+<div class="adm-split">
+<section class="card">
+<div class="sec-head"><h2>সাম্প্রতিক বুকিং</h2><button class="mini-btn grey" data-go="bookings">সব দেখুন</button></div>
+<div class="table-wrap"><table><thead><tr><th>#</th><th>কাস্টমার</th><th>সার্ভিস</th><th>খালা</th><th>স্ট্যাটাস</th></tr></thead><tbody id="dash-bookings"></tbody></table></div>
+</section>
+<section class="card">
+<h2 style="font-size:22px">যাচাইয়ের অপেক্ষায়</h2>
+<p style="margin:2px 0 14px;color:var(--muted);font-size:14px">NID দেখে অনুমোদন দিন</p>
+<div id="dash-pending"></div>
+</section>
+</div>
+</section>
+
+<section class="view" id="view-bookings"><section class="card">
+<div class="filters" id="booking-filters"></div>
+<div class="table-wrap"><table><thead><tr><th>#</th><th>কাস্টমার</th><th>সার্ভিস</th><th>প্ল্যান / সময়</th><th>খরচ</th><th>খালা অ্যাসাইন</th><th>স্ট্যাটাস</th><th></th></tr></thead><tbody id="bookings-body"></tbody></table></div>
+</section></section>
+
+<section class="view" id="view-khalas"><section class="card">
+<div class="filters" id="khala-filters"></div>
+<div class="table-wrap"><table><thead><tr><th>নাম</th><th>দক্ষতা</th><th>এলাকা</th><th>যাচাই</th><th>রেটিং</th><th>স্ট্যাটাস</th><th>কাজ</th></tr></thead><tbody id="khalas-body"></tbody></table></div>
+</section></section>
+
+<section class="view" id="view-customers"><section class="card">
+<div class="filters" id="cust-filters"></div>
+<div class="table-wrap"><table><thead><tr><th>নাম</th><th>ফোন</th><th>এলাকা</th><th>NID যাচাই</th><th>যোগ দিয়েছেন</th><th>স্ট্যাটাস</th><th>কাজ</th></tr></thead><tbody id="customers-body"></tbody></table></div>
+</section></section>
+
+<section class="view" id="view-services"><section class="card">
+<div class="sec-head"><h2>সার্ভিস ও দাম নিয়ন্ত্রণ</h2><button class="btn btn-gold" id="btn-save-prices" style="padding:10px 18px;font-size:15px">দাম সেভ করুন</button></div>
+<p class="muted" style="margin-top:0">এখানে সেভ করলে ওয়েবসাইটের দাম সাথে সাথে বদলে যাবে।</p>
+<div class="grid grid-3 price-edit" id="price-grid"></div>
+</section></section>
+
+<section class="view" id="view-subs"><section class="card">
+<div class="table-wrap"><table><thead><tr><th>কাস্টমার</th><th>সার্ভিস</th><th>খালা</th><th>শুরু</th><th>শেষ</th><th>স্ট্যাটাস</th><th>কাজ</th></tr></thead><tbody id="subs-body"></tbody></table></div>
+</section></section>
+
+<section class="view" id="view-payments">
+<div class="grid grid-4 kpis" id="pay-kpis"></div>
+<section class="card">
+<div class="table-wrap"><table><thead><tr><th>তারিখ</th><th>কাস্টমার</th><th>বিবরণ</th><th>টাকা</th><th>মাধ্যম</th><th>স্ট্যাটাস</th><th>কাজ</th></tr></thead><tbody id="payments-body"></tbody></table></div>
+</section></section>
+
+<section class="view" id="view-reports"><section class="card">
+<div class="filters" id="report-filters"></div>
+<div class="table-wrap"><table><thead><tr><th>তারিখ</th><th>কাস্টমার</th><th>খালা</th><th>ধরন</th><th>বিবরণ</th><th>স্ট্যাটাস</th><th>কাজ</th></tr></thead><tbody id="reports-body"></tbody></table></div>
+</section></section>
+
+<section class="view" id="view-settings"><section class="card">
+<h2 style="font-size:24px;margin-bottom:14px">সাধারণ সেটিংস</h2>
+<form id="settings-form" class="form-grid">
+<label class="field">হেল্পলাইন নম্বর<input name="helpline" type="tel" placeholder="যেমন: 09XXXXXXXXX"></label>
+<label class="field">সুরক্ষার সর্বোচ্চ সীমা (৳)<input name="protect_limit" type="number" placeholder="যেমন: 10000"></label>
+<label class="field">অভিযোগ জানানোর সময় (ঘণ্টা)<input name="report_hours" type="number" placeholder="48"></label>
+<label class="field">পুলিশ ভেরিফিকেশন নবায়ন (মাস)<input name="reverify_months" type="number" placeholder="12"></label>
+<label class="field full">সার্ভিস এলাকা (কমা দিয়ে লিখুন)<input name="areas" type="text"></label>
+<div class="full"><button type="submit" class="btn btn-green">সেটিংস সেভ করুন</button></div>
+</form>
+<h2 style="font-size:22px;margin:28px 0 8px">নতুন অ্যাডমিন যোগ করা</h2>
+<p class="muted" style="margin:0">ব্যক্তিটি আগে ওয়েবসাইটে নিজের ফোন দিয়ে একবার লগইন করে অ্যাকাউন্ট খুলবেন। তারপর "কাস্টমার" ট্যাব থেকে তাকে খুঁজে "অ্যাডমিন বানান" চাপুন।</p>
+</section></section>
+</main>
+</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+<div class="modal-box"><h2 id="modal-title"></h2><div id="modal-body"></div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = KL.esc, bn = KL.bn, toast = KL.toast;
+  var STATUS = KL.STATUS, STATUS_TAG = KL.STATUS_TAG;
+  var TITLES = { dashboard:'ড্যাশবোর্ড', bookings:'বুকিং', khalas:'খালা (হেল্পিং হ্যান্ড)', customers:'কাস্টমার', services:'সার্ভিস ও দাম', subs:'সাবস্ক্রিপশন', payments:'পেমেন্ট', reports:'রিভিউ ও অভিযোগ', settings:'সেটিংস' };
+  var RTYPE = { review:'রিভিউ', damage:'ক্ষতি', theft:'চুরির অভিযোগ', behaviour:'আচরণ', other:'অন্যান্য' };
+  var RSTAT = { open:'নতুন', investigating:'তদন্ত চলছে', closed:'নিষ্পত্তি' };
+  var METHOD = { cash:'ক্যাশ', bkash:'বিকাশ', nagad:'নগদ', card:'কার্ড', other:'অন্যান্য' };
+  var me = null, current = 'dashboard';
+  var bFilter = 'all', kFilter = 'pending', cFilter = 'all', rFilter = 'open';
+  var cache = { khalas: [], customers: [], services: [] };
+
+  function tag(t, c) { return '<span class="tag ' + (c || '') + '">' + esc(t) + '</span>'; }
+  function empty(n) { return '<tr><td colspan="' + n + '" class="empty">কিছু পাওয়া যায়নি</td></tr>'; }
+  function fail(e) { toast(KL.err(e)); console.error(e); }
+  function phone(p) { return esc(KL.localPhone(p)); }
+  function verifyTag(v) { return v === 'verified' ? tag('✓ যাচাইকৃত', 'ok') : v === 'rejected' ? tag('বাতিল', 'red') : tag('যাচাই বাকি', 'warn'); }
+  function statusTagP(s) { return s === 'active' ? tag('সক্রিয়', 'ok') : s === 'blocked' ? tag('ব্লক', 'red') : s === 'frozen' ? tag('স্থগিত (তদন্ত)', 'red') : tag('নিষ্ক্রিয়'); }
+  function chips(el, items, active, onPick) {
+    el.innerHTML = items.map(function (it) { return '<button type="button" class="chip' + (it[0] === active ? ' active' : '') + '" data-k="' + it[0] + '">' + esc(it[1]) + '</button>'; }).join('');
+    el.onclick = function (e) { var c = e.target.closest('.chip'); if (c) onPick(c.getAttribute('data-k')); };
+  }
+
+  // ---------------- access check ----------------
+  async function boot() {
+    if (!window.sb) { $('#lock-msg').innerHTML = '<code>config.js</code>-এ Supabase URL ও key বসানো হয়নি।'; return; }
+    var u = (await sb.auth.getUser()).data.user;
+    if (!u) { $('#lock-msg').textContent = 'অ্যাডমিন হিসেবে লগইন করুন।'; $('#lock-actions').hidden = false; return; }
+    var r = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle();
+    if (!r.data || r.data.role !== 'admin' || r.data.status !== 'active') {
+      $('#lock-msg').textContent = 'এই অ্যাকাউন্টের অ্যাডমিন অনুমতি নেই।';
+      $('#lock-actions').hidden = false; $('#lock-actions a').hidden = true; $('#lock-logout').hidden = false; return;
+    }
+    me = r.data;
+    $('#adm-who').textContent = 'লগইন: ' + me.full_name + ' (' + KL.localPhone(me.phone) + ')';
+    $('#lock').hidden = true; $('#adm').hidden = false;
+    var s = await sb.from('services').select('*').order('sort'); cache.services = s.data || [];
+    go(location.hash.slice(1) || 'dashboard');
+  }
+  async function logout() { await sb.auth.signOut(); location.href = 'index.html'; }
+  $('#logout').addEventListener('click', logout); $('#lock-logout').addEventListener('click', logout);
+
+  // ---------------- navigation ----------------
+  function go(view) {
+    if (!TITLES[view]) view = 'dashboard';
+    current = view;
+    document.querySelectorAll('.adm-menu button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-view') === view); });
+    document.querySelectorAll('.view').forEach(function (v) { v.classList.toggle('active', v.id === 'view-' + view); });
+    $('#adm-title').textContent = TITLES[view];
+    $('#adm-search').value = '';
+    if (location.hash !== '#' + view) history.replaceState(null, '', '#' + view);
+    var a = document.querySelector('.adm-menu button.active');
+    if (a && window.innerWidth < 1024) a.scrollIntoView({ inline: 'center', block: 'nearest' });
+    render();
+  }
+  document.querySelectorAll('.adm-menu button').forEach(function (b) { b.addEventListener('click', function () { go(b.getAttribute('data-view')); window.scrollTo(0, 0); }); });
+  document.addEventListener('click', function (e) { var g = e.target.closest('[data-go]'); if (g) go(g.getAttribute('data-go')); });
+  window.addEventListener('hashchange', function () { var h = location.hash.slice(1); if (h && h !== current && me) go(h); });
+  $('#adm-search').addEventListener('input', function () {
+    var q = this.value.trim().toLowerCase();
+    document.querySelectorAll('#view-' + current + ' tbody tr, #view-' + current + ' .applicant').forEach(function (r) {
+      r.style.display = !q || r.textContent.toLowerCase().indexOf(q) > -1 ? '' : 'none';
+    });
+  });
+
+  async function render() {
+    counts();
+    try { await ({ dashboard: rDash, bookings: rBookings, khalas: rKhalas, customers: rCustomers, services: rServices, subs: rSubs, payments: rPayments, reports: rReports, settings: rSettings })[current](); }
+    catch (e) { fail(e); }
+  }
+
+  async function counts() {
+    var q = await Promise.all([
+      sb.from('bookings').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+      sb.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'khala').eq('verify_status', 'pending'),
+      sb.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'customer').eq('verify_status', 'pending'),
+      sb.from('reports').select('id', { count: 'exact', head: true }).neq('status', 'closed').neq('type', 'review')
+    ]);
+    ['#c-bookings', '#c-khalas', '#c-customers', '#c-reports'].forEach(function (id, i) {
+      var n = q[i].count || 0; $(id).textContent = bn(n); $(id).hidden = !n;
+    });
+  }
+
+  var BOOKING_SELECT = 'id,services,plan,scheduled_at,area,address,status,amount,created_at,khala_id,customer:profiles!bookings_customer_id_fkey(full_name,area,phone),khala:profiles!bookings_khala_id_fkey(full_name)';
+  async function activeKhalas() {
+    var r = await sb.from('profiles').select('id,full_name,area').eq('role', 'khala').eq('status', 'active').eq('verify_status', 'verified').order('full_name');
+    cache.khalas = r.data || []; return cache.khalas;
+  }
+
+  // ---------------- DASHBOARD ----------------
+  async function rDash() {
+    var start = new Date(); start.setHours(0, 0, 0, 0);
+    var q = await Promise.all([
+      sb.from('bookings').select('id', { count: 'exact', head: true }).gte('created_at', start.toISOString()),
+      sb.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'khala').eq('status', 'active'),
+      sb.from('subscriptions').select('id', { count: 'exact', head: true }).eq('status', 'active'),
+      sb.from('payments').select('amount').eq('status', 'paid').gte('paid_at', start.toISOString()),
+      sb.from('bookings').select(BOOKING_SELECT).order('id', { ascending: false }).limit(6),
+      sb.from('profiles').select('id,role,full_name,area,skills,phone').eq('verify_status', 'pending').neq('role', 'admin').order('created_at').limit(8)
+    ]);
+    var income = (q[3].data || []).reduce(function (a, p) { return a + (p.amount || 0); }, 0);
+    $('#kpis').innerHTML =
+      '<div class="card kpi"><p>আজকের নতুন বুকিং</p><b>' + bn(q[0].count || 0) + '</b></div>' +
+      '<div class="card kpi"><p>সক্রিয় খালা</p><b>' + bn(q[1].count || 0) + '</b></div>' +
+      '<div class="card kpi"><p>সক্রিয় মাসিক সাবস্ক্রিপশন</p><b>' + bn(q[2].count || 0) + '</b></div>' +
+      '<div class="card kpi dark"><p>আজকের আয়</p><b>' + KL.taka(income) + '</b></div>';
+    var rows = q[4].data || [];
+    $('#dash-bookings').innerHTML = rows.length ? rows.map(function (b) {
+      return '<tr><td>' + bn(b.id) + '</td><td><b>' + esc(b.customer && b.customer.full_name) + '</b><small>' + esc(b.area || (b.customer && b.customer.area) || '') + '</small></td><td>' + esc(b.services.join(', ')) + '</td><td>' + esc(b.khala ? b.khala.full_name : 'অ্যাসাইন বাকি') + '</td><td>' + tag(STATUS[b.status], STATUS_TAG[b.status]) + '</td></tr>';
+    }).join('') : empty(5);
+    var pend = q[5].data || [];
+    $('#dash-pending').innerHTML = pend.length ? pend.map(function (p) {
+      return '<div class="applicant"><b>' + esc(p.full_name) + ' ' + tag(p.role === 'khala' ? 'খালা' : 'কাস্টমার', p.role === 'khala' ? 'blue' : '') + '</b><small>' + phone(p.phone) + ' · ' + esc(p.area || '') + (p.skills ? ' · ' + esc(p.skills) : '') + '</small><div class="actions"><button class="btn btn-outline" data-kyc="' + p.id + '">NID দেখুন</button><button class="btn btn-green" data-act="approve" data-id="' + p.id + '">অনুমোদন</button></div></div>';
+    }).join('') : '<p class="empty">যাচাইয়ের জন্য কেউ অপেক্ষায় নেই</p>';
+  }
+
+  // ---------------- BOOKINGS ----------------
+  async function rBookings() {
+    chips($('#booking-filters'), [['all', 'সব']].concat(Object.keys(STATUS).map(function (k) { return [k, STATUS[k]]; })), bFilter, function (k) { bFilter = k; rBookings(); });
+    var q = sb.from('bookings').select(BOOKING_SELECT).order('id', { ascending: false }).limit(200);
+    if (bFilter !== 'all') q = q.eq('status', bFilter);
+    var res = await Promise.all([q, activeKhalas()]);
+    if (res[0].error) throw res[0].error;
+    var list = res[0].data, ks = res[1];
+    $('#bookings-body').innerHTML = list.length ? list.map(function (b) {
+      var kSel = '<select class="sel" data-assign="' + b.id + '" aria-label="খালা বাছাই"><option value="">— খালা বাছাই —</option>' + ks.map(function (k) { return '<option value="' + k.id + '"' + (k.id === b.khala_id ? ' selected' : '') + '>' + esc(k.full_name) + ' (' + esc(k.area || '') + ')</option>'; }).join('') +
+        (b.khala_id && !ks.some(function (k) { return k.id === b.khala_id; }) ? '<option value="' + b.khala_id + '" selected>' + esc(b.khala ? b.khala.full_name : '—') + ' (নিষ্ক্রিয়)</option>' : '') + '</select>';
+      var sSel = '<select class="sel" data-status="' + b.id + '" aria-label="স্ট্যাটাস">' + Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (k === b.status ? ' selected' : '') + '>' + STATUS[k] + '</option>'; }).join('') + '</select>';
+      return '<tr><td>' + bn(b.id) + '</td><td><b>' + esc(b.customer && b.customer.full_name) + '</b><small>' + phone(b.customer && b.customer.phone) + ' · ' + esc(b.area || (b.customer && b.customer.area) || '') + '</small></td><td>' + esc(b.services.join(', ')) + '</td><td>' + (b.plan === 'month' ? 'মাসিক' : 'একদিন') + '<small>' + KL.date(b.scheduled_at || b.created_at) + '</small></td><td>' + KL.taka(b.amount) + '</td><td>' + kSel + '</td><td>' + sSel + '</td><td><button class="mini-btn red" data-act="del-booking" data-id="' + b.id + '">মুছুন</button></td></tr>';
+    }).join('') : empty(8);
+  }
+
+  // ---------------- KHALAS ----------------
+  async function rKhalas() {
+    chips($('#khala-filters'), [['pending', 'যাচাই বাকি'], ['active', 'সক্রিয়'], ['blocked', 'ব্লক / স্থগিত'], ['all', 'সব']], kFilter, function (k) { kFilter = k; rKhalas(); });
+    var q = sb.from('profiles').select('*').eq('role', 'khala').order('created_at', { ascending: false });
+    if (kFilter === 'pending') q = q.eq('verify_status', 'pending');
+    if (kFilter === 'active') q = q.eq('status', 'active');
+    if (kFilter === 'blocked') q = q.in('status', ['blocked', 'frozen']);
+    var r = await q; if (r.error) throw r.error;
+    $('#khalas-body').innerHTML = r.data.length ? r.data.map(function (k) {
+      var a = '<button class="mini-btn grey" data-kyc="' + k.id + '">NID দেখুন</button>';
+      if (k.verify_status === 'pending') a += '<button class="mini-btn green" data-act="approve" data-id="' + k.id + '">অনুমোদন</button><button class="mini-btn red" data-act="reject" data-id="' + k.id + '">বাতিল</button>';
+      else if (k.status === 'blocked' || k.status === 'frozen') a += '<button class="mini-btn green" data-act="unblock" data-id="' + k.id + '">চালু করুন</button>';
+      else if (k.verify_status === 'verified') a += '<button class="mini-btn red" data-act="block" data-id="' + k.id + '">ব্লক</button>';
+      return '<tr><td><b>' + esc(k.full_name) + '</b><small>' + phone(k.phone) + '</small></td><td>' + esc(k.skills || '—') + '</td><td>' + esc(k.area || '') + '</td><td>' + verifyTag(k.verify_status) + '</td><td>' + (k.rating > 0 ? '★ ' + bn(k.rating) : '—') + '</td><td>' + statusTagP(k.status) + '</td><td><div class="btns">' + a + '</div></td></tr>';
+    }).join('') : empty(7);
+  }
+
+  // ---------------- CUSTOMERS ----------------
+  async function rCustomers() {
+    chips($('#cust-filters'), [['all', 'সব'], ['pending', 'NID যাচাই বাকি'], ['blocked', 'ব্লক'], ['admin', 'অ্যাডমিন']], cFilter, function (k) { cFilter = k; rCustomers(); });
+    var q = sb.from('profiles').select('*').order('created_at', { ascending: false }).limit(300);
+    q = cFilter === 'admin' ? q.eq('role', 'admin') : q.eq('role', 'customer');
+    if (cFilter === 'pending') q = q.eq('verify_status', 'pending');
+    if (cFilter === 'blocked') q = q.eq('status', 'blocked');
+    var r = await q; if (r.error) throw r.error;
+    $('#customers-body').innerHTML = r.data.length ? r.data.map(function (c) {
+      var a = '<button class="mini-btn grey" data-kyc="' + c.id + '">NID দেখুন</button>';
+      if (c.role === 'admin') { if (c.id !== me.id) a += '<button class="mini-btn red" data-act="remove-admin" data-id="' + c.id + '">অ্যাডমিন সরান</button>'; }
+      else {
+        if (c.verify_status !== 'verified') a += '<button class="mini-btn green" data-act="approve" data-id="' + c.id + '">যাচাই করুন</button>';
+        a += c.status === 'blocked' ? '<button class="mini-btn green" data-act="unblock" data-id="' + c.id + '">চালু করুন</button>' : '<button class="mini-btn red" data-act="block" data-id="' + c.id + '">ব্লক</button>';
+        a += '<button class="mini-btn gold" data-act="make-admin" data-id="' + c.id + '">অ্যাডমিন বানান</button>';
+      }
+      return '<tr><td><b>' + esc(c.full_name) + '</b></td><td>' + phone(c.phone) + '</td><td>' + esc(c.area || '') + '</td><td>' + verifyTag(c.verify_status) + '</td><td>' + KL.date(c.created_at.slice(0, 10)) + '</td><td>' + (c.role === 'admin' ? tag('অ্যাডমিন', 'blue') : statusTagP(c.status)) + '</td><td><div class="btns">' + a + '</div></td></tr>';
+    }).join('') : empty(7);
+  }
+
+  // ---------------- SERVICES ----------------
+  async function rServices() {
+    var r = await sb.from('services').select('*').order('sort'); if (r.error) throw r.error;
+    cache.services = r.data;
+    $('#price-grid').innerHTML = r.data.map(function (s) {
+      return '<div><b>' + esc(s.name) + '</b><div class="two-in"><label>একদিন (৳)<input type="number" min="0" data-sid="' + s.id + '" data-kind="day_price" value="' + (s.day_price || '') + '" placeholder="[দাম]"></label><label>মাসিক (৳)<input type="number" min="0" data-sid="' + s.id + '" data-kind="month_price" value="' + (s.month_price || '') + '" placeholder="[দাম]"></label></div>' +
+        '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input type="checkbox" data-sid="' + s.id + '" data-kind="active"' + (s.active ? ' checked' : '') + '> চালু আছে</label></div>';
+    }).join('');
+  }
+  $('#btn-save-prices').addEventListener('click', async function () {
+    var rows = {};
+    document.querySelectorAll('#price-grid [data-sid]').forEach(function (i) {
+      var id = i.getAttribute('data-sid'); rows[id] = rows[id] || {};
+      rows[id][i.getAttribute('data-kind')] = i.type === 'checkbox' ? i.checked : (parseInt(i.value, 10) || 0);
+    });
+    this.disabled = true;
+    var res = await Promise.all(Object.keys(rows).map(function (id) { return sb.from('services').update(rows[id]).eq('id', +id); }));
+    this.disabled = false;
+    var bad = res.find(function (x) { return x.error; });
+    bad ? fail(bad.error) : toast('দাম সেভ হয়েছে — ওয়েবসাইটে আপডেট হয়ে গেছে');
+  });
+
+  // ---------------- SUBSCRIPTIONS ----------------
+  async function rSubs() {
+    var r = await sb.from('subscriptions').select('*,customer:profiles!subscriptions_customer_id_fkey(full_name,phone),khala:profiles!subscriptions_khala_id_fkey(full_name)').order('id', { ascending: false }).limit(200);
+    if (r.error) throw r.error;
+    $('#subs-body').innerHTML = r.data.length ? r.data.map(function (s) {
+      var st = s.status === 'active' ? tag('চলমান', 'ok') : s.status === 'expired' ? tag('মেয়াদ শেষ', 'warn') : tag('বাতিল', 'red');
+      return '<tr><td><b>' + esc(s.customer && s.customer.full_name) + '</b><small>' + phone(s.customer && s.customer.phone) + '</small></td><td>' + esc(s.services.join(', ')) + '</td><td>' + esc(s.khala ? s.khala.full_name : 'অ্যাসাইন বাকি') + '</td><td>' + KL.date(s.start_date) + '</td><td>' + KL.date(s.end_date) + '</td><td>' + st + '</td><td><div class="btns"><button class="mini-btn green" data-act="renew" data-id="' + s.id + '" data-end="' + s.end_date + '">১ মাস বাড়ান</button>' + (s.status === 'active' ? '<button class="mini-btn red" data-act="cancel-sub" data-id="' + s.id + '">বাতিল</button>' : '') + '</div></td></tr>';
+    }).join('') : empty(7);
+  }
+
+  // ---------------- PAYMENTS ----------------
+  async function rPayments() {
+    var r = await sb.from('payments').select('*,customer:profiles!payments_customer_id_fkey(full_name,phone)').order('id', { ascending: false }).limit(300);
+    if (r.error) throw r.error;
+    var sum = function (st) { return r.data.filter(function (p) { return p.status === st; }).reduce(function (a, p) { return a + p.amount; }, 0); };
+    var cnt = function (st) { return r.data.filter(function (p) { return p.status === st; }).length; };
+    $('#pay-kpis').innerHTML =
+      '<div class="card kpi"><p>মোট পরিশোধিত</p><b>' + KL.taka(sum('paid')) + '</b></div>' +
+      '<div class="card kpi"><p>বাকি আছে</p><b>' + KL.taka(sum('due')) + '</b></div>' +
+      '<div class="card kpi"><p>পরিশোধিত লেনদেন</p><b>' + bn(cnt('paid')) + '</b></div>' +
+      '<div class="card kpi dark"><p>বাকি লেনদেন</p><b>' + bn(cnt('due')) + '</b></div>';
+    $('#payments-body').innerHTML = r.data.length ? r.data.map(function (p) {
+      var m = '<select class="sel" data-method="' + p.id + '" aria-label="মাধ্যম">' + Object.keys(METHOD).map(function (k) { return '<option value="' + k + '"' + (k === p.method ? ' selected' : '') + '>' + METHOD[k] + '</option>'; }).join('') + '</select>';
+      var st = p.status === 'paid' ? tag('পরিশোধিত', 'ok') : p.status === 'refunded' ? tag('ফেরত / বাতিল', 'red') : tag('বাকি', 'warn');
+      return '<tr><td>' + KL.date(p.created_at.slice(0, 10)) + '</td><td><b>' + esc(p.customer && p.customer.full_name) + '</b><small>' + phone(p.customer && p.customer.phone) + '</small></td><td>' + esc(p.note || '') + '</td><td>' + KL.taka(p.amount) + '</td><td>' + m + '</td><td>' + st + '</td><td>' + (p.status === 'due' ? '<button class="mini-btn green" data-act="mark-paid" data-id="' + p.id + '">পরিশোধিত</button>' : '') + '</td></tr>';
+    }).join('') : empty(7);
+  }
+
+  // ---------------- REPORTS ----------------
+  async function rReports() {
+    chips($('#report-filters'), [['open', 'নতুন'], ['investigating', 'তদন্ত চলছে'], ['closed', 'নিষ্পত্তি'], ['all', 'সব']], rFilter, function (k) { rFilter = k; rReports(); });
+    var q = sb.from('reports').select('*,customer:profiles!reports_customer_id_fkey(full_name,phone),khala:profiles!reports_khala_id_fkey(full_name,status)').order('id', { ascending: false }).limit(200);
+    if (rFilter !== 'all') q = q.eq('status', rFilter);
+    var r = await q; if (r.error) throw r.error;
+    $('#reports-body').innerHTML = r.data.length ? r.data.map(function (x) {
+      var tc = x.type === 'review' ? 'ok' : x.type === 'theft' ? 'red' : 'warn';
+      var sc = x.status === 'closed' ? 'ok' : x.status === 'investigating' ? 'blue' : 'warn';
+      var a = '';
+      if (x.status === 'open' && x.type !== 'review') a += '<button class="mini-btn gold" data-act="investigate" data-id="' + x.id + '" data-khala="' + (x.khala_id || '') + '">তদন্ত শুরু + খালা স্থগিত</button>';
+      if (x.status !== 'closed') a += '<button class="mini-btn green" data-act="close-report" data-id="' + x.id + '">নিষ্পত্তি</button>';
+      return '<tr><td>' + KL.date(x.created_at.slice(0, 10)) + (x.booking_id ? '<small>বুকিং #' + bn(x.booking_id) + '</small>' : '') + '</td><td><b>' + esc(x.customer && x.customer.full_name) + '</b><small>' + phone(x.customer && x.customer.phone) + '</small></td><td>' + esc(x.khala ? x.khala.full_name : '—') + '</td><td>' + tag(RTYPE[x.type], tc) + (x.rating ? '<small>' + '★'.repeat(x.rating) + '</small>' : '') + '</td><td>' + esc(x.text || '') + '</td><td>' + tag(RSTAT[x.status], sc) + '</td><td><div class="btns">' + a + '</div></td></tr>';
+    }).join('') : empty(7);
+  }
+
+  // ---------------- SETTINGS ----------------
+  async function rSettings() {
+    var r = await sb.from('settings').select('*'); if (r.error) throw r.error;
+    var f = $('#settings-form');
+    r.data.forEach(function (s) { if (f.elements[s.key]) f.elements[s.key].value = s.value || ''; });
+  }
+  $('#settings-form').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var rows = ['helpline', 'protect_limit', 'report_hours', 'reverify_months', 'areas'].map(function (k) { return { key: k, value: this.elements[k].value.trim() }; }, this);
+    var r = await sb.from('settings').upsert(rows);
+    r.error ? fail(r.error) : toast('সেটিংস সেভ হয়েছে');
+  });
+
+  // ---------------- NID viewer (logged) ----------------
+  async function showKyc(id) {
+    var r = await sb.from('profiles').select('*').eq('id', id).single();
+    if (r.error) return fail(r.error);
+    var p = r.data;
+    await sb.from('nid_access_log').insert({ admin_id: me.id, profile_id: p.id });
+    var files = [['nid_front_path', 'NID সামনে'], ['nid_back_path', 'NID পেছনে'], ['selfie_path', 'লাইভ ফেস ছবি'], ['police_path', 'পুলিশ ক্লিয়ারেন্স']].filter(function (f) { return p[f[0]]; });
+    var urls = await Promise.all(files.map(function (f) { return sb.storage.from('kyc').createSignedUrl(p[f[0]], 120); }));
+    var figs = files.map(function (f, i) {
+      var u = urls[i].data && urls[i].data.signedUrl;
+      if (!u) return '<figure><figcaption>' + f[1] + ': খোলা যায়নি</figcaption></figure>';
+      return /\.pdf(\?|$)/i.test(p[f[0]]) ? '<figure><a class="btn btn-outline" href="' + esc(u) + '" target="_blank" rel="noopener">PDF খুলুন</a><figcaption>' + f[1] + '</figcaption></figure>'
+        : '<figure><a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="' + f[1] + '"></a><figcaption>' + f[1] + '</figcaption></figure>';
+    }).join('');
+    var rows = [['ধরন', p.role === 'khala' ? 'খালা' : p.role === 'admin' ? 'অ্যাডমিন' : 'কাস্টমার'], ['নাম', p.full_name], ['ফোন', KL.localPhone(p.phone)], ['ঠিকানা', [p.address, p.area].filter(Boolean).join(', ')]];
+    if (p.role === 'khala') rows = rows.concat([['স্থায়ী ঠিকানা', p.permanent_address], ['রেফারেন্স ১', p.ref1], ['রেফারেন্স ২', p.ref2], ['দক্ষতা', p.skills]]);
+    rows.push(['ফেস ভেরিফিকেশনে বলা হয়েছিল', p.face_challenge]);
+    rows.push(['সম্মতি দিয়েছেন', KL.date(p.consent_at)]);
+    var act = '';
+    if (p.verify_status !== 'verified' && p.role !== 'admin') act += '<button class="btn btn-green" data-act="approve" data-id="' + p.id + '">অনুমোদন</button><button class="btn btn-outline" data-act="reject" data-id="' + p.id + '">বাতিল</button>';
+    openModal('পরিচয় যাচাই — ' + p.full_name,
+      '<dl class="kv">' + rows.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + esc(x[1] || '—') + '</dd>'; }).join('') + '</dl>' +
+      '<div class="kyc-grid">' + (figs || '<p class="muted">কোনো ফাইল নেই</p>') + '</div>' +
+      '<p class="muted" style="font-size:13px">এই দেখা লগ করা হয়েছে। লিংক ২ মিনিট পর বন্ধ হয়ে যাবে।</p>' +
+      '<div class="btns">' + act + '<button class="btn btn-outline" data-close>বন্ধ করুন</button></div>');
+  }
+
+  // ---------------- actions ----------------
+  function upd(table, id, patch) { return sb.from(table).update(patch).eq('id', id); }
+  document.addEventListener('click', async function (e) {
+    var k = e.target.closest('[data-kyc]'); if (k) { showKyc(k.getAttribute('data-kyc')); return; }
+    var c = e.target.closest('[data-close]'); if (c) { closeModal(); return; }
+    var b = e.target.closest('[data-act]'); if (!b) return;
+    var id = b.getAttribute('data-id'), act = b.getAttribute('data-act'), r;
+    b.disabled = true;
+    switch (act) {
+      case 'approve': r = await sb.from('profiles').select('role').eq('id', id).single();
+        r = await upd('profiles', id, r.data && r.data.role === 'khala' ? { verify_status: 'verified', status: 'active' } : { verify_status: 'verified' });
+        if (!r.error) { toast('অনুমোদন দেওয়া হয়েছে'); closeModal(); } break;
+      case 'reject': if (!confirm('আবেদন বাতিল করবেন?')) { b.disabled = false; return; }
+        r = await upd('profiles', id, { verify_status: 'rejected' }); if (!r.error) { toast('বাতিল করা হয়েছে'); closeModal(); } break;
+      case 'block': if (!confirm('ব্লক করবেন?')) { b.disabled = false; return; }
+        r = await upd('profiles', id, { status: 'blocked' }); if (!r.error) toast('ব্লক করা হয়েছে'); break;
+      case 'unblock': r = await upd('profiles', id, { status: 'active' }); if (!r.error) toast('আবার চালু করা হয়েছে'); break;
+      case 'make-admin': if (!confirm('এই ব্যক্তিকে অ্যাডমিন বানাবেন? তিনি সব NID ও তথ্য দেখতে পারবেন।')) { b.disabled = false; return; }
+        r = await upd('profiles', id, { role: 'admin', status: 'active', verify_status: 'verified' }); if (!r.error) toast('অ্যাডমিন বানানো হয়েছে'); break;
+      case 'remove-admin': if (!confirm('অ্যাডমিন অনুমতি সরাবেন?')) { b.disabled = false; return; }
+        r = await upd('profiles', id, { role: 'customer' }); if (!r.error) toast('অ্যাডমিন সরানো হয়েছে'); break;
+      case 'del-booking': if (!confirm('বুকিং #' + id + ' মুছে ফেলবেন? এটা ফেরানো যাবে না।')) { b.disabled = false; return; }
+        r = await sb.from('bookings').delete().eq('id', +id); if (!r.error) toast('বুকিং মুছে ফেলা হয়েছে'); break;
+      case 'renew': var d = new Date(b.getAttribute('data-end')); d.setMonth(d.getMonth() + 1);
+        r = await upd('subscriptions', +id, { end_date: d.toISOString().slice(0, 10), status: 'active' }); if (!r.error) toast('১ মাস বাড়ানো হয়েছে'); break;
+      case 'cancel-sub': if (!confirm('সাবস্ক্রিপশন বাতিল করবেন?')) { b.disabled = false; return; }
+        r = await upd('subscriptions', +id, { status: 'cancelled' }); if (!r.error) toast('সাবস্ক্রিপশন বাতিল'); break;
+      case 'mark-paid': r = await upd('payments', +id, { status: 'paid', paid_at: new Date().toISOString() }); if (!r.error) toast('পরিশোধিত হিসেবে মার্ক হয়েছে'); break;
+      case 'investigate': r = await upd('reports', +id, { status: 'investigating' });
+        var kid = b.getAttribute('data-khala'); if (!r.error && kid) r = await upd('profiles', kid, { status: 'frozen' });
+        if (!r.error) toast('তদন্ত শুরু — খালার অ্যাকাউন্ট স্থগিত'); break;
+      case 'close-report': r = await upd('reports', +id, { status: 'closed' }); if (!r.error) toast('নিষ্পত্তি হয়েছে'); break;
+      default: return;
+    }
+    if (r && r.error) fail(r.error);
+    b.disabled = false; render();
+  });
+  document.addEventListener('change', async function (e) {
+    var t = e.target, r;
+    if (t.hasAttribute('data-assign')) {
+      var patch = { khala_id: t.value || null };
+      var row = t.closest('tr').querySelector('[data-status]');
+      if (t.value && row && row.value === 'pending') patch.status = 'assigned';
+      if (!t.value && row && row.value === 'assigned') patch.status = 'pending';
+      r = await upd('bookings', +t.getAttribute('data-assign'), patch);
+      r.error ? fail(r.error) : toast(t.value ? 'খালা অ্যাসাইন হয়েছে' : 'অ্যাসাইন সরানো হয়েছে'); render();
+    } else if (t.hasAttribute('data-status')) {
+      r = await upd('bookings', +t.getAttribute('data-status'), { status: t.value });
+      r.error ? fail(r.error) : toast('স্ট্যাটাস আপডেট হয়েছে'); render();
+    } else if (t.hasAttribute('data-method')) {
+      r = await upd('payments', +t.getAttribute('data-method'), { method: t.value });
+      r.error ? fail(r.error) : toast('পেমেন্টের মাধ্যম আপডেট হয়েছে');
+    }
+  });
+
+  // ---------------- modal + new booking ----------------
+  var modal = $('#modal');
+  function openModal(title, html) { $('#modal-title').textContent = title; $('#modal-body').innerHTML = html; modal.classList.add('open'); }
+  function closeModal() { modal.classList.remove('open'); }
+  modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+
+  $('#btn-new-booking').addEventListener('click', async function () {
+    var c = await sb.from('profiles').select('id,full_name,phone,area').eq('role', 'customer').eq('status', 'active').order('full_name').limit(500);
+    var custs = c.data || [];
+    if (!custs.length) { toast('আগে কাস্টমারকে ওয়েবসাইটে অ্যাকাউন্ট খুলতে হবে'); return; }
+    openModal('নতুন বুকিং',
+      '<form id="nb-form" class="form-grid">' +
+      '<label class="field full">কাস্টমার<select name="customer" required>' + custs.map(function (x) { return '<option value="' + x.id + '">' + esc(x.full_name) + ' — ' + esc(KL.localPhone(x.phone)) + ' (' + esc(x.area || '') + ')</option>'; }).join('') + '</select></label>' +
+      '<div class="field full">সার্ভিস (এক বা একাধিক)<div class="checks">' + cache.services.filter(function (s) { return s.active; }).map(function (s) { return '<label><input type="checkbox" name="svc" value="' + esc(s.name) + '"> ' + esc(s.name) + '</label>'; }).join('') + '</div></div>' +
+      '<label class="field">প্ল্যান<select name="plan"><option value="day">একদিন</option><option value="month">মাসিক</option></select></label>' +
+      '<label class="field">তারিখ ও সময়<input name="when" type="datetime-local" required></label>' +
+      '<label class="field">এলাকা<input name="area"></label><label class="field">ঠিকানা<input name="address"></label>' +
+      '<div class="full btns"><button type="submit" class="btn btn-green">বুকিং তৈরি করুন</button><button type="button" class="btn btn-outline" data-close>বাতিল</button></div></form>');
+    $('#nb-form').addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      var f = this, svcs = Array.prototype.filter.call(f.querySelectorAll('[name=svc]'), function (i) { return i.checked; }).map(function (i) { return i.value; });
+      if (!svcs.length) { toast('অন্তত একটি সার্ভিস বাছাই করুন'); return; }
+      var r = await sb.from('bookings').insert({ customer_id: f.customer.value, services: svcs, plan: f.plan.value, scheduled_at: new Date(f.when.value).toISOString(), area: f.area.value || null, address: f.address.value || null }).select('id').single();
+      if (r.error) return fail(r.error);
+      closeModal(); toast('বুকিং #' + bn(r.data.id) + ' তৈরি হয়েছে'); if (current !== 'bookings') go('bookings'); else render();
+    });
+  });
+
+  boot();
+})();
+</script>
+</body>
+</html>
