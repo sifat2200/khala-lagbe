@@ -95,6 +95,7 @@
 
 <section class="view" id="view-bookings"><section class="card">
 <div class="filters" id="booking-filters"></div>
+<div class="filters" id="plan-filters" aria-label="প্ল্যান অনুযায়ী"></div>
 <div class="table-wrap"><table><thead><tr><th>#</th><th>কাস্টমার</th><th>সার্ভিস</th><th>প্ল্যান / সময়</th><th>খরচ</th><th>খালা অ্যাসাইন</th><th>স্ট্যাটাস</th><th></th></tr></thead><tbody id="bookings-body"></tbody></table></div>
 </section></section>
 
@@ -111,6 +112,11 @@
 <section class="view" id="view-services"><section class="card">
 <div class="sec-head"><h2>সার্ভিস ও দাম নিয়ন্ত্রণ</h2><button class="btn btn-gold" id="btn-save-prices" style="padding:10px 18px;font-size:15px">দাম সেভ করুন</button></div>
 <p class="muted" style="margin-top:0">এখানে সেভ করলে ওয়েবসাইটের দাম সাথে সাথে বদলে যাবে।</p>
+<div class="card" style="margin-bottom:16px;background:var(--gold-soft);border:0">
+<b>হোমপেজের প্ল্যান কার্ডে যে "শুরুর দাম" দেখাবে</b>
+<p class="muted" style="margin:4px 0 10px">ফাঁকা রাখলে নিচের সার্ভিসগুলোর সবচেয়ে কম দাম নিজে থেকে দেখাবে।</p>
+<div class="two-in"><label>একদিনের সার্ভিস — শুরুর দাম (৳)<input type="number" min="0" id="plan-day-price" placeholder="যেমন ৩০০"></label><label>মাসিক সাবস্ক্রিপশন — শুরুর দাম (৳)<input type="number" min="0" id="plan-month-price" placeholder="যেমন ৮০০০"></label></div>
+</div>
 <div class="grid grid-3 price-edit" id="price-grid"></div>
 </section></section>
 
@@ -162,7 +168,7 @@
   var RSTAT = { open:'নতুন', investigating:'তদন্ত চলছে', closed:'নিষ্পত্তি' };
   var METHOD = { cash:'ক্যাশ', bkash:'বিকাশ', nagad:'নগদ', card:'কার্ড', other:'অন্যান্য' };
   var me = null, current = 'dashboard';
-  var bFilter = 'all', kFilter = 'pending', cFilter = 'all', rFilter = 'open';
+  var pFilter = 'all', bFilter = 'all', kFilter = 'pending', cFilter = 'all', rFilter = 'open';
   var cache = { khalas: [], customers: [], services: [] };
 
   function tag(t, c) { return '<span class="tag ' + (c || '') + '">' + esc(t) + '</span>'; }
@@ -251,6 +257,7 @@
       sb.from('subscriptions').select('id', { count: 'exact', head: true }).eq('status', 'active'),
       sb.from('payments').select('amount').eq('status', 'paid').gte('paid_at', start.toISOString()),
       sb.from('bookings').select(BOOKING_SELECT).order('id', { ascending: false }).limit(6),
+      sb.from('bookings').select('id', { count: 'exact', head: true }).eq('plan', 'day').in('status', ['pending', 'assigned', 'onway', 'ongoing']),
       sb.from('profiles').select('id,role,full_name,area,skills,phone').eq('verify_status', 'pending').neq('role', 'admin').order('created_at').limit(8)
     ]);
     var income = (q[3].data || []).reduce(function (a, p) { return a + (p.amount || 0); }, 0);
@@ -258,12 +265,13 @@
       '<div class="card kpi"><p>আজকের নতুন বুকিং</p><b>' + bn(q[0].count || 0) + '</b></div>' +
       '<div class="card kpi"><p>সক্রিয় খালা</p><b>' + bn(q[1].count || 0) + '</b></div>' +
       '<div class="card kpi"><p>সক্রিয় মাসিক সাবস্ক্রিপশন</p><b>' + bn(q[2].count || 0) + '</b></div>' +
+      '<div class="card kpi"><p>চলমান একদিনের বুকিং</p><b>' + bn(q[5].count || 0) + '</b></div>' +
       '<div class="card kpi dark"><p>আজকের আয়</p><b>' + KL.taka(income) + '</b></div>';
     var rows = q[4].data || [];
     $('#dash-bookings').innerHTML = rows.length ? rows.map(function (b) {
       return '<tr><td>' + bn(b.id) + '</td><td><b>' + esc(b.customer && b.customer.full_name) + '</b><small>' + esc(b.area || (b.customer && b.customer.area) || '') + '</small></td><td>' + esc(b.services.join(', ')) + '</td><td>' + esc(b.khala ? b.khala.full_name : 'অ্যাসাইন বাকি') + '</td><td>' + tag(STATUS[b.status], STATUS_TAG[b.status]) + '</td></tr>';
     }).join('') : empty(5);
-    var pend = q[5].data || [];
+    var pend = q[6].data || [];
     $('#dash-pending').innerHTML = pend.length ? pend.map(function (p) {
       return '<div class="applicant"><b>' + esc(p.full_name) + ' ' + tag(p.role === 'khala' ? 'খালা' : 'কাস্টমার', p.role === 'khala' ? 'blue' : '') + '</b><small>' + phone(p.phone) + ' · ' + esc(p.area || '') + (p.skills ? ' · ' + esc(p.skills) : '') + '</small><div class="actions"><button class="btn btn-outline" data-kyc="' + p.id + '">NID দেখুন</button><button class="btn btn-green" data-act="approve" data-id="' + p.id + '">অনুমোদন</button></div></div>';
     }).join('') : '<p class="empty">যাচাইয়ের জন্য কেউ অপেক্ষায় নেই</p>';
@@ -272,8 +280,10 @@
   // ---------------- BOOKINGS ----------------
   async function rBookings() {
     chips($('#booking-filters'), [['all', 'সব']].concat(Object.keys(STATUS).map(function (k) { return [k, STATUS[k]]; })), bFilter, function (k) { bFilter = k; rBookings(); });
+    chips($('#plan-filters'), [['all', 'সব প্ল্যান'], ['day', 'একদিনের সার্ভিস'], ['month', 'মাসিক সাবস্ক্রিপশন']], pFilter, function (k) { pFilter = k; rBookings(); });
     var q = sb.from('bookings').select(BOOKING_SELECT).order('id', { ascending: false }).limit(200);
     if (bFilter !== 'all') q = q.eq('status', bFilter);
+    if (pFilter !== 'all') q = q.eq('plan', pFilter);
     var res = await Promise.all([q, activeKhalas()]);
     if (res[0].error) throw res[0].error;
     var list = res[0].data, ks = res[1];
@@ -281,7 +291,7 @@
       var kSel = '<select class="sel" data-assign="' + b.id + '" aria-label="খালা বাছাই"><option value="">— খালা বাছাই —</option>' + ks.map(function (k) { return '<option value="' + k.id + '"' + (k.id === b.khala_id ? ' selected' : '') + '>' + esc(k.full_name) + ' (' + esc(k.area || '') + ')</option>'; }).join('') +
         (b.khala_id && !ks.some(function (k) { return k.id === b.khala_id; }) ? '<option value="' + b.khala_id + '" selected>' + esc(b.khala ? b.khala.full_name : '—') + ' (নিষ্ক্রিয়)</option>' : '') + '</select>';
       var sSel = '<select class="sel" data-status="' + b.id + '" aria-label="স্ট্যাটাস">' + Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (k === b.status ? ' selected' : '') + '>' + STATUS[k] + '</option>'; }).join('') + '</select>';
-      return '<tr><td>' + bn(b.id) + '</td><td><b>' + esc(b.customer && b.customer.full_name) + '</b><small>' + phone(b.customer && b.customer.phone) + ' · ' + esc(b.area || (b.customer && b.customer.area) || '') + '</small></td><td>' + esc(b.services.join(', ')) + '</td><td>' + (b.plan === 'month' ? 'মাসিক' : 'একদিন') + '<small>' + KL.date(b.scheduled_at || b.created_at) + '</small></td><td>' + KL.taka(b.amount) + '</td><td>' + kSel + '</td><td>' + sSel + '</td><td><button class="mini-btn red" data-act="del-booking" data-id="' + b.id + '">মুছুন</button></td></tr>';
+      return '<tr><td>' + bn(b.id) + '</td><td><b>' + esc(b.customer && b.customer.full_name) + '</b><small>' + phone(b.customer && b.customer.phone) + ' · ' + esc(b.area || (b.customer && b.customer.area) || '') + '</small></td><td>' + esc(b.services.join(', ')) + '</td><td>' + (b.plan === 'month' ? tag('মাসিক', 'blue') : tag('একদিন', '')) + '<small>' + KL.date(b.scheduled_at || b.created_at) + '</small></td><td>' + KL.taka(b.amount) + '</td><td>' + kSel + '</td><td>' + sSel + '</td><td><button class="mini-btn red" data-act="del-booking" data-id="' + b.id + '">মুছুন</button></td></tr>';
     }).join('') : empty(8);
   }
 
@@ -326,6 +336,8 @@
   async function rServices() {
     var r = await sb.from('services').select('*').order('sort'); if (r.error) throw r.error;
     cache.services = r.data;
+    var st = await sb.from('settings').select('key,value').in('key', ['plan_day_price', 'plan_month_price']);
+    (st.data || []).forEach(function (s) { var el = $(s.key === 'plan_day_price' ? '#plan-day-price' : '#plan-month-price'); if (el) el.value = s.value || ''; });
     $('#price-grid').innerHTML = r.data.map(function (s) {
       return '<div><b>' + esc(s.name) + '</b><div class="two-in"><label>একদিন (৳)<input type="number" min="0" data-sid="' + s.id + '" data-kind="day_price" value="' + (s.day_price || '') + '" placeholder="[দাম]"></label><label>মাসিক (৳)<input type="number" min="0" data-sid="' + s.id + '" data-kind="month_price" value="' + (s.month_price || '') + '" placeholder="[দাম]"></label></div>' +
         '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input type="checkbox" data-sid="' + s.id + '" data-kind="active"' + (s.active ? ' checked' : '') + '> চালু আছে</label></div>';
@@ -338,6 +350,8 @@
       rows[id][i.getAttribute('data-kind')] = i.type === 'checkbox' ? i.checked : (parseInt(i.value, 10) || 0);
     });
     this.disabled = true;
+    var pr = await sb.from('settings').upsert([{ key: 'plan_day_price', value: $('#plan-day-price').value.trim() }, { key: 'plan_month_price', value: $('#plan-month-price').value.trim() }]);
+    if (pr.error) { this.disabled = false; return fail(pr.error); }
     var res = await Promise.all(Object.keys(rows).map(function (id) { return sb.from('services').update(rows[id]).eq('id', +id).select('id'); }));
     this.disabled = false;
     var bad = res.find(function (x) { return x.error; });

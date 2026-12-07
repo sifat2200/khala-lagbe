@@ -111,6 +111,19 @@
       updateBooking();
     });
   }
+  // plan cards: "from" price set in admin (Settings), otherwise the cheapest service price
+  if (window.sb && document.querySelector('[data-plan-amt]')) {
+    Promise.all([sb.from('services').select('day_price,month_price,active'), sb.from('settings').select('key,value').in('key', ['plan_day_price', 'plan_month_price'])]).then(function (r) {
+      var sv = (r[0].data || []).filter(function (s) { return s.active !== false; }), st = {};
+      (r[1].data || []).forEach(function (s) { st[s.key] = s.value; });
+      function lowest(k) { var v = sv.map(function (s) { return s[k]; }).filter(function (x) { return x > 0; }); return v.length ? Math.min.apply(null, v) : 0; }
+      [['day', 'plan_day_price', 'day_price'], ['month', 'plan_month_price', 'month_price']].forEach(function (c) {
+        var val = parseInt(st[c[1]], 10) || lowest(c[2]); if (!val) return;
+        var el = document.querySelector('[data-plan-amt="' + c[0] + '"]'), small = el.querySelector('small');
+        el.innerHTML = '৳ ' + bn(Number(val).toLocaleString('en-IN')) + ' ' + (small ? small.outerHTML : '');
+      });
+    });
+  }
   // show "আমার অ্যাকাউন্ট" instead of "লগইন" when logged in
   if (window.sb && document.getElementById('nav-account')) {
     sb.auth.getSession().then(function (r) {
