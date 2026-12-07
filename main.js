@@ -99,7 +99,8 @@
       if (r.error || !r.data) return;
       r.data.forEach(function (s) {
         document.querySelectorAll('.svc').forEach(function (card) {
-          if (card.querySelector('h3').textContent.trim() !== s.name) return;
+          var nm = function (t) { return String(t).normalize('NFC').replace(/\s+/g, ' ').trim(); };
+          if (nm(card.querySelector('h3').textContent) !== nm(s.name)) return;
           var p = card.querySelector('.price');
           if (s.day_price > 0) p.setAttribute('data-day', s.day_price);
           if (s.month_price > 0) p.setAttribute('data-month', s.month_price);

@@ -338,10 +338,11 @@
       rows[id][i.getAttribute('data-kind')] = i.type === 'checkbox' ? i.checked : (parseInt(i.value, 10) || 0);
     });
     this.disabled = true;
-    var res = await Promise.all(Object.keys(rows).map(function (id) { return sb.from('services').update(rows[id]).eq('id', +id); }));
+    var res = await Promise.all(Object.keys(rows).map(function (id) { return sb.from('services').update(rows[id]).eq('id', +id).select('id'); }));
     this.disabled = false;
     var bad = res.find(function (x) { return x.error; });
-    bad ? fail(bad.error) : toast('দাম সেভ হয়েছে — ওয়েবসাইটে আপডেট হয়ে গেছে');
+    var none = res.find(function (x) { return !x.error && (!x.data || !x.data.length); });
+    bad ? fail(bad.error) : none ? toast('দাম সেভ হয়নি — আপনার অ্যাকাউন্ট অ্যাডমিন কিনা দেখুন (Supabase: profiles.role = admin)') : toast('দাম সেভ হয়েছে — ওয়েবসাইটে আপডেট হয়ে গেছে');
   });
 
   // ---------------- SUBSCRIPTIONS ----------------
