@@ -403,7 +403,7 @@
     if (file.size > 5 * 1024 * 1024) throw new Error('"' + (file.name || 'ছবি') + '" ফাইলটি ৫MB-এর বেশি। ছোট ছবি দিন।');
     var ext = forceExt || (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
     var path = uid + '/' + name + '-' + Date.now() + '.' + ext;
-    var r = await sb.storage.from('kyc').upload(path, file, { upsert: true, contentType: file.type || undefined });
+    var r = await sb.storage.from('kyc').upload(path, file, { upsert: false, contentType: file.type || undefined });
     if (r.error) throw r.error;
     return path;
   }

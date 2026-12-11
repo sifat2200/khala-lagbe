@@ -119,6 +119,13 @@ Follow the parts in order. Total time: about 30–45 minutes.
 - NID files are in a **private** bucket; admins open them with 2-minute links, and each view is logged in `nid_access_log`.
 - Customers see only the khala's name, rating and (during an active job) phone, never their NID.
 
+## Security update
+
+1. Push the latest code to GitHub and wait for Vercel to finish deploying.
+2. Supabase → **SQL Editor** → paste all of `supabase/migration-5-security.sql` → **Run**.
+   (Run `migration-4-payments.sql` first if you never have.)
+3. If you ever run `schema.sql` or an older migration again, run `migration-5-security.sql` again after it.
+
 ## Running locally (optional)
 
 Live Server in VS Code works for the pages (after you fill `config.js`).
