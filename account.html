@@ -267,6 +267,7 @@
     var r = await sb.from('bookings').insert({ customer_id: me.id, services: nbPicked, plan: nbPlan, scheduled_at: when.toISOString(), area: f.area.value.trim(), address: f.address.value.trim(), note: f.note.value.trim() || null });
     btn.disabled = false;
     if (r.error) return bad(KL.err(r.error));
+    KL.dispatch();
     KL.toast('বুকিং জমা হয়েছে! খালা ঠিক হলে এখানে দেখাবে।');
     document.querySelectorAll('[data-nbsvc].active').forEach(function (x) { x.classList.remove('active'); x.setAttribute('aria-pressed', 'false'); }); nbPicked = []; nbTotal(); nbDetail(); f.note.value = '';
     loadBookings(); $('#my-bookings').scrollIntoView({ behavior: 'smooth' });

@@ -82,7 +82,7 @@
             if (prof && prof.role === 'customer' && prof.status === 'active') {
               var r = await sb.from('bookings').insert({ customer_id: u.id, services: list, plan: plan,
                 scheduled_at: data.when ? new Date(data.when).toISOString() : null, area: data.area || null });
-              if (!r.error) { try { sessionStorage.setItem('kl_booked', '1'); } catch (x) {} location.href = 'account.html'; return; }
+              if (!r.error) { await KL.dispatch(); try { sessionStorage.setItem('kl_booked', '1'); } catch (x) {} location.href = 'account.html'; return; }
             }
           }
         } catch (err) {}

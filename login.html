@@ -210,7 +210,7 @@
       customer_id: user.id, services: d.services, plan: d.plan || 'day',
       scheduled_at: d.when ? new Date(d.when).toISOString() : null, area: d.area || null
     });
-    if (!res.error) { try { sessionStorage.removeItem('kl_booking'); sessionStorage.setItem('kl_booked', '1'); } catch (e) {} }
+    if (!res.error) { await KL.dispatch(); try { sessionStorage.removeItem('kl_booking'); sessionStorage.setItem('kl_booked', '1'); } catch (e) {} }
   }
   async function afterLogin() {
     var user = (await sb.auth.getUser()).data.user;

@@ -26,6 +26,20 @@ window.KL_CONFIG = {
       if (/^8801[3-9]\d{8}$/.test(d)) return '+' + d;
       return null;
     },
+    // Starts the automatic phone calls to nearby khalas after a booking (customer: no id; admin: booking id).
+    // keepalive lets the request finish even if the page changes right after.
+    dispatch: async function (bookingId) {
+      try {
+        var s = (await window.sb.auth.getSession()).data.session;
+        if (!s) return null;
+        var r = await fetch('/api/dispatch-call', {
+          method: 'POST', keepalive: true,
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token },
+          body: JSON.stringify(bookingId ? { booking_id: bookingId } : {})
+        });
+        return await r.json();
+      } catch (e) { return null; }
+    },
     // 8801712345678 → 01712345678
     localPhone: function (p) { p = String(p || ''); return p.indexOf('880') === 0 ? p.slice(2) : p; },
     bn: function (v) { return String(v).replace(/[0-9]/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }); },

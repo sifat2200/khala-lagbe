@@ -57,6 +57,7 @@
 <nav class="adm-menu" aria-label="অ্যাডমিন মেনু">
 <button data-view="dashboard">ড্যাশবোর্ড</button>
 <button data-view="bookings">বুকিং <span class="count" id="c-bookings" hidden></span></button>
+<button data-view="calls">কল ও ট্র্যাকিং <span class="count" id="c-calls" hidden></span></button>
 <button data-view="khalas">খালা (হেল্পিং হ্যান্ড) <span class="count" id="c-khalas" hidden></span></button>
 <button data-view="customers">কাস্টমার <span class="count" id="c-customers" hidden></span></button>
 <button data-view="services">সার্ভিস ও দাম</button>
@@ -98,6 +99,15 @@
 <div class="filters" id="plan-filters" aria-label="প্ল্যান অনুযায়ী"></div>
 <div class="table-wrap"><table><thead><tr><th>#</th><th>কাস্টমার</th><th>সার্ভিস</th><th>প্ল্যান / সময়</th><th>খরচ</th><th>খালা অ্যাসাইন</th><th>স্ট্যাটাস</th><th></th></tr></thead><tbody id="bookings-body"></tbody></table></div>
 </section></section>
+
+<section class="view" id="view-calls">
+<div class="card" style="margin-bottom:16px;background:var(--gold-soft);border:0">
+<b>কীভাবে কাজ করে</b>
+<p class="muted" style="margin:4px 0 0">কাস্টমার বুকিং করলেই ওই এলাকার যাচাইকৃত খালাদের অটো ফোন যায়। খালা <b>০ চাপলে</b> কাজটি তাঁর নামে কনফার্ম হয়, <b>১ চাপলে</b> না। যে আগে ০ চাপবেন তিনিই কাজ পাবেন। কেউ কনফার্ম না করলে এখানে লাল চিহ্ন দেখাবে — তখন "ফোন করুন" চেপে নিজে জেনে নিন। পেজটি প্রতি ১০ সেকেন্ডে নিজে থেকে আপডেট হয়।</p>
+</div>
+<div class="filters" id="call-filters"></div>
+<div id="calls-list"></div>
+</section>
 
 <section class="view" id="view-khalas"><section class="card">
 <div class="filters" id="khala-filters"></div>
@@ -174,13 +184,14 @@
   var $ = function (s) { return document.querySelector(s); };
   var esc = KL.esc, bn = KL.bn, toast = KL.toast;
   var STATUS = KL.STATUS, STATUS_TAG = KL.STATUS_TAG;
-  var TITLES = { dashboard:'ড্যাশবোর্ড', bookings:'বুকিং', khalas:'খালা (হেল্পিং হ্যান্ড)', customers:'কাস্টমার', services:'সার্ভিস ও দাম', subs:'সাবস্ক্রিপশন', payments:'পেমেন্ট', reports:'রিভিউ ও অভিযোগ', settings:'সেটিংস' };
+  var TITLES = { dashboard:'ড্যাশবোর্ড', bookings:'বুকিং', calls:'কল ও ট্র্যাকিং', khalas:'খালা (হেল্পিং হ্যান্ড)', customers:'কাস্টমার', services:'সার্ভিস ও দাম', subs:'সাবস্ক্রিপশন', payments:'পেমেন্ট', reports:'রিভিউ ও অভিযোগ', settings:'সেটিংস' };
   var RTYPE = { review:'রিভিউ', damage:'ক্ষতি', theft:'চুরির অভিযোগ', behaviour:'আচরণ', other:'অন্যান্য' };
   var RSTAT = { open:'নতুন', investigating:'তদন্ত চলছে', closed:'নিষ্পত্তি' };
   var METHOD = { cash:'ক্যাশ', bkash:'বিকাশ', nagad:'নগদ', rocket:'রকেট', bank:'ব্যাংক', card:'কার্ড', gateway:'অনলাইন (কার্ড/MFS)', other:'অন্যান্য' };
   var me = null, current = 'dashboard';
   var payFilter = 'all', pFilter = 'all', bFilter = 'all', kFilter = 'pending', cFilter = 'all', rFilter = 'open';
   var cache = { khalas: [], customers: [], services: [] };
+  var callFilter = 'wait', callsTimer = null;
 
   function tag(t, c) { return '<span class="tag ' + (c || '') + '">' + esc(t) + '</span>'; }
   function empty(n) { return '<tr><td colspan="' + n + '" class="empty">কিছু পাওয়া যায়নি</td></tr>'; }
@@ -215,7 +226,7 @@
   // ---------------- navigation ----------------
   function go(view) {
     if (!TITLES[view]) view = 'dashboard';
-    current = view;
+    current = view; clearInterval(callsTimer);
     document.querySelectorAll('.adm-menu button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-view') === view); });
     document.querySelectorAll('.view').forEach(function (v) { v.classList.toggle('active', v.id === 'view-' + view); });
     $('#adm-title').textContent = TITLES[view];
@@ -237,7 +248,7 @@
 
   async function render() {
     counts();
-    try { await ({ dashboard: rDash, bookings: rBookings, khalas: rKhalas, customers: rCustomers, services: rServices, subs: rSubs, payments: rPayments, reports: rReports, settings: rSettings })[current](); }
+    try { await ({ dashboard: rDash, bookings: rBookings, calls: rCalls, khalas: rKhalas, customers: rCustomers, services: rServices, subs: rSubs, payments: rPayments, reports: rReports, settings: rSettings })[current](); }
     catch (e) { fail(e); }
   }
 
@@ -251,6 +262,7 @@
     ['#c-bookings', '#c-khalas', '#c-customers', '#c-reports'].forEach(function (id, i) {
       var n = q[i].count || 0; $(id).textContent = bn(n); $(id).hidden = !n;
     });
+    var np = q[0].count || 0; $('#c-calls').textContent = bn(np); $('#c-calls').hidden = !np;
   }
 
   var BOOKING_SELECT = 'id,services,plan,scheduled_at,area,address,status,amount,created_at,khala_id,customer:profiles!bookings_customer_id_fkey(full_name,area,phone),khala:profiles!bookings_khala_id_fkey(full_name)';
@@ -304,6 +316,61 @@
       var sSel = '<select class="sel" data-status="' + b.id + '" aria-label="স্ট্যাটাস">' + Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (k === b.status ? ' selected' : '') + '>' + STATUS[k] + '</option>'; }).join('') + '</select>';
       return '<tr><td>' + bn(b.id) + '</td><td><b>' + esc(b.customer && b.customer.full_name) + '</b><small>' + phone(b.customer && b.customer.phone) + ' · ' + esc(b.area || (b.customer && b.customer.area) || '') + '</small></td><td>' + esc(b.services.join(', ')) + '</td><td>' + (b.plan === 'month' ? tag('মাসিক', 'blue') : tag('একদিন', '')) + '<small>' + KL.date(b.scheduled_at || b.created_at) + '</small></td><td>' + KL.taka(b.amount) + '</td><td>' + kSel + '</td><td>' + sSel + '</td><td><button class="mini-btn red" data-act="del-booking" data-id="' + b.id + '">মুছুন</button></td></tr>';
     }).join('') : empty(8);
+  }
+
+  // ---------------- CALLS & TRACKING ----------------
+  var OFFER = {
+    calling: ['কল চলছে…', 'blue'], accepted: ['✓ ০ চেপে কনফার্ম করেছেন', 'ok'], declined: ['১ চেপে না করেছেন', 'red'],
+    no_answer: ['ফোন ধরেননি', 'warn'], no_response: ['ফোন ধরেছেন, কিছু চাপেননি', 'warn'],
+    taken: ['অন্যজন আগে নিয়েছেন', ''], failed: ['কল যায়নি', 'red']
+  };
+  function ago(iso) {
+    var s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+    return s < 60 ? bn(s) + ' সেকেন্ড আগে' : s < 3600 ? bn(Math.round(s / 60)) + ' মিনিট আগে' : bn(Math.round(s / 3600)) + ' ঘণ্টা আগে';
+  }
+  async function rCalls() {
+    clearInterval(callsTimer);
+    callsTimer = setInterval(function () { if (current === 'calls' && !document.hidden) rCalls(); }, 10000);
+    chips($('#call-filters'), [['wait', 'কনফার্মের অপেক্ষায়'], ['live', 'কাজ চলছে / পথে'], ['all', 'সব সক্রিয়']], callFilter, function (k) { callFilter = k; rCalls(); });
+    var st = callFilter === 'wait' ? ['pending'] : callFilter === 'live' ? ['assigned', 'onway', 'ongoing'] : ['pending', 'assigned', 'onway', 'ongoing'];
+    var r = await sb.from('bookings')
+      .select('id,services,plan,scheduled_at,area,address,status,khala_id,customer:profiles!bookings_customer_id_fkey(full_name,phone,area),khala:profiles!bookings_khala_id_fkey(full_name,phone),' +
+        'offers:job_offers(id,status,attempts,picked_up_at,answered_at,updated_at,khala:profiles!job_offers_khala_id_fkey(full_name,phone,area))')
+      .in('status', st).order('id', { ascending: false }).limit(60);
+    if (r.error) throw r.error;
+    var liveIds = r.data.filter(function (b) { return b.status === 'onway' || b.status === 'ongoing'; }).map(function (b) { return b.id; });
+    var loc = {};
+    if (liveIds.length) { var l = await sb.from('khala_locations').select('booking_id,lat,lng,updated_at').in('booking_id', liveIds); (l.data || []).forEach(function (x) { loc[x.booking_id] = x; }); }
+
+    $('#calls-list').innerHTML = r.data.length ? r.data.map(function (b) {
+      var offers = (b.offers || []).slice().sort(function (a, c) { return a.id - c.id; });
+      var calling = offers.some(function (o) { return o.status === 'calling'; });
+      var head = '<div class="sec-head"><div><h2 style="font-size:20px;margin:0">#' + bn(b.id) + ' · ' + esc(b.customer && b.customer.full_name) + ' ' + tag(STATUS[b.status], STATUS_TAG[b.status]) + '</h2>' +
+        '<small class="muted">' + esc(b.services.join(', ')) + ' · ' + esc(b.area || (b.customer && b.customer.area) || 'এলাকা নেই') + ' · ' + KL.date(b.scheduled_at || '') + (b.address ? ' · ' + esc(b.address) : '') + '</small></div>' +
+        (b.customer ? '<a class="mini-btn grey" href="tel:+' + esc(String(b.customer.phone || '').replace(/\D/g, '')) + '">কাস্টমারকে ফোন</a>' : '') + '</div>';
+      var body = '';
+      if (b.status === 'pending') {
+        if (!offers.length) body += '<p style="margin:6px 0">' + tag('এখনো কাউকে কল করা হয়নি', 'warn') + '</p>';
+        else if (!calling) body += '<p style="margin:6px 0">' + tag('কেউ কনফার্ম করেননি — ফোন করে জেনে নিন বা অ্যাসাইন করুন', 'red') + '</p>';
+        body += '<div class="btns" style="margin:8px 0"><button class="mini-btn gold" data-act="redial" data-id="' + b.id + '">' + (offers.length ? 'আবার অটো কল করুন' : 'এখনই অটো কল করুন') + '</button> ' +
+          '<button class="mini-btn grey" data-go="bookings">হাতে খালা অ্যাসাইন করুন</button></div>';
+      } else {
+        var k = b.khala || {}, lc = loc[b.id];
+        body += '<p style="margin:6px 0"><b>খালা:</b> ' + esc(k.full_name || '—') + ' · ' + phone(k.phone) + ' <a class="mini-btn grey" href="tel:+' + esc(String(k.phone || '').replace(/\D/g, '')) + '">ফোন করুন</a></p>';
+        if (b.status === 'assigned') body += '<p style="margin:6px 0">' + tag('কনফার্ম হয়েছে, এখনো রওনা দেননি', 'blue') + '</p>';
+        else if (lc) body += '<p class="live-note" style="margin:6px 0"><span class="dot"></span> লাইভ অবস্থান · ' + ago(lc.updated_at) + ' আপডেট · <a target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + lc.lat + ',' + lc.lng + '">মানচিত্রে দেখুন</a>' +
+          ((Date.now() - new Date(lc.updated_at).getTime()) > 180000 ? ' ' + tag('অবস্থান পুরনো — ফোন করে জানুন', 'warn') : '') + '</p>';
+        else body += '<p style="margin:6px 0">' + tag('এখনো লোকেশন শেয়ার করেননি — ফোন করে জানুন', 'warn') + '</p>';
+      }
+      if (offers.length) {
+        body += '<div class="table-wrap"><table><thead><tr><th>কল করা খালা</th><th>অবস্থা</th><th>শেষ আপডেট</th><th></th></tr></thead><tbody>' + offers.map(function (o) {
+          var ks = o.khala || {}, os = OFFER[o.status] || [o.status, ''];
+          return '<tr><td><b>' + esc(ks.full_name || '—') + '</b><small>' + phone(ks.phone) + '</small></td><td>' + tag(os[0], os[1]) + (o.attempts > 1 ? ' <small>(' + bn(o.attempts) + ' বার কল)</small>' : '') + '</td><td>' + ago(o.updated_at) + '</td>' +
+            '<td><a class="mini-btn grey" href="tel:+' + esc(String(ks.phone || '').replace(/\D/g, '')) + '">ফোন করুন</a></td></tr>';
+        }).join('') + '</tbody></table></div>';
+      }
+      return '<section class="card" style="margin-bottom:14px">' + head + body + '</section>';
+    }).join('') : '<section class="card"><p class="empty" style="margin:0">কিছু পাওয়া যায়নি</p></section>';
   }
 
   // ---------------- KHALAS ----------------
@@ -502,6 +569,8 @@
         r = await upd('profiles', id, { role: 'admin', status: 'active', verify_status: 'verified' }); if (!r.error) toast('অ্যাডমিন বানানো হয়েছে'); break;
       case 'remove-admin': if (!confirm('অ্যাডমিন অনুমতি সরাবেন?')) { b.disabled = false; return; }
         r = await upd('profiles', id, { role: 'customer' }); if (!r.error) toast('অ্যাডমিন সরানো হয়েছে'); break;
+      case 'redial': var d = await KL.dispatch(+id);
+        toast(!d ? 'কল শুরু করা যায়নি, ইন্টারনেট দেখুন' : d.error ? d.error : d.called ? bn(d.called) + ' জন খালাকে ফোন করা হচ্ছে' : d.found ? 'এই এলাকার সবাইকে আগেই কল করা হয়েছে — নিজে ফোন করুন' : d.reason === 'no_area' ? 'বুকিংয়ে এলাকা নেই — হাতে অ্যাসাইন করুন' : 'এই এলাকায় কোনো যাচাইকৃত খালা নেই — হাতে অ্যাসাইন করুন'); break;
       case 'del-booking': if (!confirm('বুকিং #' + id + ' মুছে ফেলবেন? এটা ফেরানো যাবে না।')) { b.disabled = false; return; }
         r = await sb.from('bookings').delete().eq('id', +id); if (!r.error) toast('বুকিং মুছে ফেলা হয়েছে'); break;
       case 'renew': var d = new Date(b.getAttribute('data-end')); d.setMonth(d.getMonth() + 1);
@@ -578,7 +647,7 @@
       if (!svcs.length) { toast('অন্তত একটি সার্ভিস বাছাই করুন'); return; }
       var r = await sb.from('bookings').insert({ customer_id: f.customer.value, services: svcs, plan: f.plan.value, scheduled_at: new Date(f.when.value).toISOString(), area: f.area.value || null, address: f.address.value || null }).select('id').single();
       if (r.error) return fail(r.error);
-      closeModal(); toast('বুকিং #' + bn(r.data.id) + ' তৈরি হয়েছে'); if (current !== 'bookings') go('bookings'); else render();
+      KL.dispatch(r.data.id); closeModal(); toast('বুকিং #' + bn(r.data.id) + ' তৈরি হয়েছে — খালাদের অটো কল যাচ্ছে'); if (current !== 'bookings') go('bookings'); else render();
     });
   });
 
