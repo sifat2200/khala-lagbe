@@ -161,6 +161,10 @@ khala-lagbe/
 - [ ] Android and iOS apps
 - [ ] Background location tracking
 
+## 📄 License
+
+Released under the [MIT License](LICENSE).
+
 ## 👤 Author
 
 **Md Shefatullah Bin Sadik** · [@sifat2200](https://github.com/sifat2200)
